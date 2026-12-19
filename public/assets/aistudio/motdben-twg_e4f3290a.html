@@ -1,0 +1,3152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نموذج جمع ملاحظات المتدربين</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/css/persian-datepicker.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/star-rating-svg@3.5.0/src/css/star-rating-svg.css">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <!-- إضافة Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+    
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background-color: #f5f5f5;
+            margin: 0;
+            padding: 0;
+            color: #333;
+            line-height: 1.6;
+            font-size: 14px !important;
+            counter-reset: page;
+        }
+        
+        .print-header {
+            display: none;
+        }
+        
+        .print-footer {
+            display: none;
+        }
+        
+        /* نمط مربع الحوار الخاص بالحفظ والفتح */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .modal {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 25px rgba(0,0,0,0.3);
+            width: 500px;
+            max-width: 90%;
+            direction: rtl;
+            text-align: center;
+        }
+        
+        .modal-title {
+            font-size: 18px;
+            color: #2c5fa5;
+            margin-bottom: 20px;
+            text-align: center;
+            border-bottom: 2px solid #2c5fa5;
+            padding-bottom: 10px;
+        }
+        
+        .modal-input {
+            width: 100%;
+            padding: 12px;
+            margin: 15px 0;
+            border: 2px solid #2c5fa5;
+            border-radius: 5px;
+            font-size: 16px;
+            text-align: right;
+            direction: rtl;
+        }
+        
+        .modal-input:focus {
+            outline: none;
+            border-color: #1e4a8a;
+            box-shadow: 0 0 5px rgba(44, 95, 165, 0.3);
+        }
+        
+        .modal-buttons {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 25px;
+            gap: 10px;
+        }
+        
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        
+        .modal-btn.primary {
+            background-color: #2c5fa5;
+            color: white;
+        }
+        
+        .modal-btn.primary:hover {
+            background-color: #1e4a8a;
+        }
+        
+        .modal-btn.secondary {
+            background-color: #f0f0f0;
+            color: #333;
+        }
+        
+        .modal-btn.secondary:hover {
+            background-color: #ddd;
+        }
+        
+        .modal-btn.success {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .modal-btn.success:hover {
+            background-color: #218838;
+        }
+        
+        .message {
+            margin-top: 15px;
+            padding: 10px;
+            border-radius: 5px;
+            display: none;
+            font-weight: bold;
+        }
+        
+        .message.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .message.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .message.loading {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .message.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .message.warning {
+            background-color: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+        
+        /* قائمة النماذج المحفوظة */
+        .saved-forms-list {
+            max-height: 300px;
+            overflow-y: auto;
+            margin: 15px 0;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            padding: 10px;
+        }
+        
+        .saved-form-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border-right: 4px solid #2c5fa5;
+        }
+        
+        .saved-form-item:hover {
+            background-color: #e9ecef;
+        }
+        
+        .saved-form-item.selected {
+            background-color: #d1ecf1;
+            border-right-color: #17a2b8;
+        }
+        
+        .saved-form-name {
+            font-weight: bold;
+            color: #2c5fa5;
+        }
+        
+        .saved-form-details {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        /* البنر الجديد */
+        .new-banner {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: linear-gradient(135deg, #2c5fa5 0%, #1e4a8a 100%);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            text-align: center;
+            width: 100%;
+            position: relative;
+        }
+        
+        .banner-title {
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.3);
+            padding: 10px 0;
+            flex: 1;
+        }
+        
+        .page-header {
+            width: 100%;
+            max-width: 1200px;
+            margin: 0 auto 15px auto;
+            text-align: center;
+            padding: 0;
+        }
+        
+        .form-container {
+            max-width: 1200px;
+            margin: 0 auto 20px auto;
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.1);
+            position: relative;
+            font-size: 14px !important;
+        }
+        
+        .form-section {
+            margin-bottom: 15px;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            background-color: #f9f9f9;
+            page-break-inside: avoid;
+        }
+        
+        .section-title {
+            font-size: 16px !important;
+            color: #2c5fa5;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 2px solid #2c5fa5;
+            font-weight: bold;
+        }
+        
+        .form-row {
+            display: flex;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            gap: 12px;
+        }
+        
+        .form-group {
+            flex: 1;
+            min-width: 250px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: bold;
+            color: #444;
+            font-size: 14px !important;
+        }
+        
+        /* تنسيق حقول الإدخال العربية */
+        input[type="text"].arabic-field,
+        textarea.arabic-field,
+        select.arabic-field,
+        .arabic-field {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px !important;
+            transition: border 0.3s;
+            direction: rtl;
+            text-align: right;
+        }
+        
+        /* تعديل حقول العنوان والملخص - بدون تحديد ارتفاع */
+        .title-field {
+            height: auto !important;
+            min-height: 80px !important;
+            resize: vertical;
+            overflow-y: auto;
+        }
+        
+        .summary-field {
+            height: auto !important;
+            min-height: 100px !important;
+            resize: vertical;
+            overflow-y: auto;
+        }
+        
+        /* تنسيق عام للحقول غير المصنفة */
+        input[type="text"]:not(.arabic-field):not(.english-field),
+        textarea:not(.arabic-field):not(.english-field),
+        select:not(.arabic-field):not(.english-field) {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px !important;
+            transition: border 0.3s;
+            direction: rtl;
+            text-align: right;
+        }
+        
+        .hijri-date-input {
+            font-family: 'Arial', sans-serif;
+            direction: rtl;
+            text-align: right;
+            font-size: 14px !important;
+        }
+        
+        input:focus,
+        textarea:focus,
+        select:focus {
+            border-color: #2c5fa5;
+            outline: none;
+            box-shadow: 0 0 4px rgba(44, 95, 165, 0.3);
+        }
+        
+        textarea {
+            resize: vertical;
+            min-height: 60px;
+            font-size: 14px !important;
+        }
+        
+        .radio-group {
+            display: flex;
+            gap: 14px;
+            margin-top: 8px;
+        }
+        
+        .radio-option {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .radio-option label {
+            margin-bottom: 0;
+            font-size: 14px !important;
+        }
+        
+        /* تحديث تنسيق الجداول */
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 13px !important;
+        }
+        
+        .data-table th,
+        .data-table td {
+            border: 1px solid #ddd;
+            padding: 10px;
+            text-align: center;
+            vertical-align: top;
+        }
+        
+        .data-table th {
+            background-color: #2c5fa5;
+            color: white;
+            font-weight: bold;
+            padding: 10px 8px;
+            font-size: 14px !important;
+        }
+        
+        .data-table td {
+            background-color: white;
+        }
+        
+        .data-table tr:nth-child(even) td {
+            background-color: #f9f9f9;
+        }
+        
+        .table-input {
+            width: 100%;
+            border: 1px solid #ddd;
+            padding: 6px 8px;
+            border-radius: 3px;
+            font-size: 13px !important;
+            background-color: white;
+            direction: rtl;
+            text-align: right;
+        }
+        
+        /* تقييم 5 مستويات */
+        .rating-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+        }
+        
+        .rating-table th {
+            background-color: #2c5fa5;
+            color: white;
+            padding: 10px;
+            font-size: 14px;
+            text-align: center;
+        }
+        
+        .rating-table td {
+            padding: 8px;
+            border: 1px solid #ddd;
+            text-align: center;
+        }
+        
+        .rating-option {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        .rating-label {
+            margin-top: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        
+        .rating-input {
+            width: 20px;
+            height: 20px;
+        }
+        
+        /* أدوات التحكم الدائرية */
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 18px;
+            margin: 18px auto;
+            padding: 18px;
+            flex-wrap: wrap;
+            max-width: 1200px;
+        }
+        
+        .controls-top {
+            margin-top: 12px;
+            margin-bottom: 18px;
+        }
+        
+        .controls-bottom {
+            margin-top: 30px;
+            margin-bottom: 20px;
+        }
+        
+        .control-btn {
+            width: 65px;
+            height: 65px;
+            border-radius: 50%;
+            border: none;
+            background-color: #2c5fa5;
+            color: white;
+            font-size: 24px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            position: relative;
+        }
+        
+        .control-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.25);
+        }
+        
+        .control-btn:active {
+            transform: translateY(0);
+        }
+        
+        .btn-save {
+            background-color: #2c5fa5;
+        }
+        
+        .btn-edit-save {
+            background-color: #28a745;
+        }
+        
+        .btn-open {
+            background-color: #17a2b8;
+        }
+        
+        .btn-print {
+            background-color: #d32f2f;
+        }
+        
+        .btn-new {
+            background-color: #ff9800;
+        }
+        
+        .btn-new:hover {
+            background-color: #f57c00;
+        }
+        
+        /* حذف أزرار التقرير التحليلي */
+        .btn-report {
+            display: none !important;
+        }
+        
+        /* اسماء الأزرار */
+        .control-btn-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .control-btn-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #2c5fa5;
+            margin-top: 5px;
+            text-align: center;
+            white-space: nowrap;
+        }
+        
+        /* تقويم التاريخ مع أيقونة */
+        .date-picker-wrapper {
+            position: relative;
+            width: 100%;
+        }
+        
+        .date-input-with-icon {
+            width: 100%;
+            padding: 8px 40px 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+            cursor: pointer;
+            background-color: white;
+            text-align: right;
+            direction: rtl;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        .date-picker-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #2c5fa5;
+            font-size: 20px;
+            cursor: pointer;
+            background: #f0f7ff;
+            padding: 8px;
+            border-radius: 4px;
+            border: 1px solid #2c5fa5;
+            z-index: 10;
+        }
+        
+        .date-picker-icon:hover {
+            background: #2c5fa5;
+            color: white;
+        }
+        
+        /* تنسيق عرض التاريخ المزدوج */
+        .date-display-container {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            gap: 10px;
+        }
+        
+        .miladi-display {
+            font-weight: bold;
+            color: #2c5fa5;
+            font-size: 13px;
+            direction: rtl;
+            text-align: right;
+            flex: 1;
+            padding: 5px;
+            background-color: #f0f7ff;
+            border-radius: 4px;
+            border: 1px solid #d1e3ff;
+        }
+        
+        .hijri-display {
+            font-weight: bold;
+            color: #d32f2f;
+            font-size: 13px;
+            direction: rtl;
+            text-align: right;
+            flex: 1;
+            padding: 5px;
+            background-color: #fff0f0;
+            border-radius: 4px;
+            border: 1px solid #ffd1d1;
+        }
+        
+        /* قسم الرسوم البيانية المعدل */
+        .charts-section {
+            margin-top: 30px;
+            padding: 20px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            border: 1px solid #ddd;
+        }
+        
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .chart-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        
+        .chart-title {
+            font-size: 16px;
+            color: #2c5fa5;
+            margin-bottom: 15px;
+            font-weight: bold;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 8px;
+        }
+        
+        .chart-wrapper {
+            width: 100%;
+            height: 250px;
+            position: relative;
+        }
+        
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            text-align: center;
+            border-top: 4px solid #2c5fa5;
+        }
+        
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #2c5fa5;
+            margin: 10px 0;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+        }
+        
+        .rating-level {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        
+        .rating-excellent {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .rating-very-good {
+            background-color: #cce5ff;
+            color: #004085;
+        }
+        
+        .rating-good {
+            background-color: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        .rating-acceptable {
+            background-color: #fff3cd;
+            color: #856404;
+        }
+        
+        .rating-weak {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+        
+        /* تقييم النجوم (غير مستخدم) */
+        .star-rating-container {
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .star-rating-title {
+            font-size: 16px;
+            color: #2c5fa5;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        
+        .star-rating {
+            direction: ltr;
+            display: inline-block;
+        }
+        
+        .star-rating i {
+            font-size: 32px;
+            color: #ddd;
+            cursor: pointer;
+            transition: color 0.3s;
+            margin: 0 5px;
+        }
+        
+        .star-rating i.active {
+            color: #ffc107;
+        }
+        
+        .star-rating i:hover,
+        .star-rating i:hover ~ i {
+            color: #ffc107;
+        }
+        
+        .rating-description {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+        
+        /* زر إظهار/إخفاء الرسوم البيانية */
+        .toggle-charts-btn {
+            background-color: #17a2b8;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 10px 0;
+            transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            justify-content: center;
+        }
+        
+        .toggle-charts-btn:hover {
+            background-color: #138496;
+        }
+        
+        /* الطباعة - تعديلات لإظهار الرسوم البيانية */
+        @media print {
+            @page {
+                margin: 5mm !important;
+                size: A4 portrait !important;
+                counter-increment: page;
+                
+                @bottom-right {
+                    content: "صفحة " counter(page) " من " counter(pages);
+                    font-size: 10pt;
+                    color: #666;
+                }
+            }
+            
+            @page {
+                border: 1pt solid #2c5fa5 !important;
+            }
+            
+            .print-header {
+                display: block !important;
+                text-align: center;
+                font-size: 18pt;
+                font-weight: bold;
+                margin-bottom: 3mm;
+                padding-bottom: 1mm;
+                border-bottom: 1pt solid #ccc;
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+            
+            .print-footer {
+                display: block !important;
+                position: fixed;
+                bottom: 5mm;
+                left: 5mm;
+                right: 5mm;
+                text-align: center;
+                font-size: 10pt;
+                padding-top: 1mm;
+                border-top: 0.5pt solid #ccc;
+                color: #666;
+            }
+            
+            body:first-of-type .new-banner .banner-title {
+                color: white !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                text-shadow: none !important;
+                font-weight: bold !important;
+            }
+            
+            body:first-of-type .new-banner {
+                background: linear-gradient(135deg, #2c5fa5 0%, #1e4a8a 100%) !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                color-adjust: exact !important;
+            }
+            
+            body:first-of-type .new-banner {
+                display: flex !important;
+                page-break-after: avoid !important;
+                page-break-inside: avoid !important;
+                margin-bottom: 3mm !important;
+                background: linear-gradient(135deg, #2c5fa5 0%, #1e4a8a 100%) !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                padding: 4px !important;
+                border-radius: 3px !important;
+                box-shadow: 0 1px 2px rgba(0,0,0,0.1) !important;
+            }
+            
+            body:first-of-type .banner-title {
+                font-size: 14pt !important;
+                color: white !important;
+                margin: 0 !important;
+                padding: 2px !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+                text-shadow: none !important;
+                font-weight: bold !important;
+            }
+            
+            /* إخفاء عناصر التحكم فقط، وإبقاء الرسوم البيانية */
+            .controls,
+            .modal-overlay,
+            .modal,
+            .toggle-charts-btn,
+            .controls-bottom {
+                display: none !important;
+            }
+            
+            /* إظهار الرسوم البيانية */
+            .charts-section {
+                display: block !important;
+                page-break-inside: avoid;
+            }
+            
+            body {
+                padding: 0 !important;
+                margin: 0 !important;
+                background: white !important;
+                font-size: 14pt !important;
+                line-height: 1.3 !important;
+                direction: rtl !important;
+                width: 100% !important;
+                height: auto !important;
+                overflow: visible !important;
+                -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
+            }
+            
+            .form-container {
+                border: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                background: white !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                box-shadow: none !important;
+            }
+            
+            .new-banner:not(:first-of-type) {
+                display: none !important;
+            }
+            
+            button, 
+            .signature-controls,
+            .date-picker-icon,
+            .control-btn-container,
+            .control-btn-label,
+            .btn-add-row {
+                display: none !important;
+            }
+            
+            .date-input-with-icon {
+                display: block !important;
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                font-size: 12pt !important;
+                color: #000 !important;
+                font-weight: normal !important;
+            }
+            
+            .form-section {
+                border: none !important;
+                background: white !important;
+                margin: 0 0 2mm 0 !important;
+                padding: 0 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            
+            .section-title {
+                font-size: 16pt !important;
+                color: #000 !important;
+                border-bottom: 0.5pt solid #000 !important;
+                padding-bottom: 1mm !important;
+                margin: 2mm 0 1mm 0 !important;
+                font-weight: bold !important;
+                text-align: right !important;
+            }
+            
+            .form-row {
+                display: flex !important;
+                flex-wrap: wrap !important;
+                margin: 0 0 0.5mm 0 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                gap: 2px !important;
+            }
+            
+            .form-group {
+                flex: 1 1 calc(50% - 2px) !important;
+                margin: 0 0 0.5mm 0 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                min-width: auto !important;
+            }
+            
+            label {
+                font-weight: bold !important;
+                color: #000 !important;
+                font-size: 12pt !important;
+                margin: 0 0 0.3mm 0 !important;
+                display: block !important;
+            }
+            
+            input[type="text"]:not(.table-input),
+            textarea:not(.table-input),
+            select:not(.table-input) {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                box-shadow: none !important;
+                appearance: none !important;
+                -webkit-appearance: none !important;
+                -moz-appearance: none !important;
+                pointer-events: none !important;
+                color: #000 !important;
+                font-size: 12pt !important;
+                width: 100% !important;
+                display: block !important;
+                min-height: auto !important;
+                resize: none !important;
+                overflow: visible !important;
+            }
+            
+            .rating-table {
+                border: 0.5pt solid #000 !important;
+                border-collapse: collapse !important;
+                width: 100% !important;
+                margin: 0.5mm 0 1mm 0 !important;
+                font-size: 12pt !important;
+                page-break-inside: avoid !important;
+                table-layout: fixed !important;
+            }
+            
+            .rating-table th,
+            .rating-table td {
+                border: 0.5pt solid #000 !important;
+                padding: 1mm !important;
+                text-align: center !important;
+                vertical-align: top !important;
+                background: white !important;
+                word-wrap: break-word !important;
+                overflow-wrap: break-word !important;
+            }
+            
+            .rating-table th {
+                background: #f0f0f0 !important;
+                color: #000 !important;
+                font-weight: bold !important;
+                font-size: 12pt !important;
+            }
+            
+            .radio-option {
+                display: inline-block !important;
+                margin: 0 0.3mm 0 0 !important;
+            }
+            
+            .radio-option label {
+                display: inline !important;
+                margin: 0 !important;
+                font-weight: normal !important;
+                font-size: 12pt !important;
+            }
+            
+            .radio-option input[type="radio"]:checked + label::before {
+                content: "✓ " !important;
+                font-weight: bold !important;
+            }
+            
+            .date-display-container {
+                display: flex !important;
+                justify-content: space-between !important;
+                margin: 0.3mm 0 !important;
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+                font-size: 11pt !important;
+            }
+            
+            .miladi-display, .hijri-display {
+                font-size: 11pt !important;
+                font-weight: bold !important;
+                padding: 0.3mm !important;
+                border: 0.3pt solid #666 !important;
+                border-radius: 1px !important;
+                background: white !important;
+                width: 48% !important;
+                text-align: center !important;
+                color: #000 !important;
+                direction: rtl !important;
+                page-break-inside: avoid !important;
+            }
+            
+            .miladi-display {
+                border-color: #2c5fa5 !important;
+                background-color: #f0f7ff !important;
+            }
+            
+            .hijri-display {
+                border-color: #d32f2f !important;
+                background-color: #fff0f0 !important;
+            }
+            
+            .hijri-date-input {
+                border: none !important;
+                background: transparent !important;
+                padding: 0 !important;
+                font-size: 11pt !important;
+                color: #000 !important;
+                width: auto !important;
+                display: inline-block !important;
+            }
+            
+            .form-section,
+            .rating-table,
+            .charts-section {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            
+            .arabic-field {
+                font-family: 'Times New Roman', Times, serif !important;
+                direction: rtl !important;
+                text-align: right !important;
+                unicode-bidi: embed !important;
+            }
+            
+            * {
+                margin: 0 !important;
+                padding: 0 !important;
+            }
+            
+            .form-container {
+                height: auto !important;
+                min-height: auto !important;
+                max-height: none !important;
+            }
+            
+            .form-row:empty,
+            .form-group:empty,
+            div:empty {
+                display: none !important;
+            }
+            
+            .arabic-numbers {
+                font-family: 'Times New Roman', Times, serif !important;
+            }
+            
+            * {
+                color: #000 !important;
+            }
+            
+            .required::after,
+            .instructions,
+            .date-picker-wrapper > *:not(.date-display):not(.hijri-date-input),
+            .approval-radio input {
+                display: none !important;
+            }
+            
+            input:empty::before,
+            textarea:empty::before,
+            select:empty::before {
+                content: "....................." !important;
+                color: #999 !important;
+            }
+            
+            @page :first {
+                margin: 5mm !important;
+            }
+            
+            body {
+                margin-top: 0 !important;
+                padding-top: 0 !important;
+            }
+            
+            .form-container {
+                margin-top: 0 !important;
+                padding-top: 0 !important;
+            }
+            
+            .form-section {
+                margin-bottom: 1mm !important;
+            }
+            
+            .form-container > * {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            
+            h1, h2, h3, h4, h5, h6 {
+                page-break-after: avoid !important;
+                break-after: avoid !important;
+            }
+            
+            table, img, svg {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            
+            p, ul, ol, dl {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
+            }
+            
+            body {
+                line-height: 1.3 !important;
+            }
+        }
+        
+        .required::after {
+            content: " *";
+            color: red;
+        }
+        
+        .instructions {
+            font-size: 12px;
+            color: #666;
+            margin-top: 4px;
+            font-style: italic;
+        }
+        
+        .hijri-date-container {
+            display: flex;
+            gap: 8px;
+        }
+        
+        .hijri-date-group {
+            flex: 1;
+        }
+        
+        .date-input-arabic {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            direction: rtl;
+        }
+        
+        input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(0.5);
+            cursor: pointer;
+        }
+        
+        .date-display {
+            display: none;
+            font-size: 14px;
+            padding: 6px 10px;
+            border: 1px solid #ddd;
+            background-color: #f9f9f9;
+            border-radius: 3px;
+            margin-top: 6px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .date-group {
+            position: relative;
+        }
+        
+        .gregorian-date-input {
+            opacity: 0;
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            cursor: pointer;
+            z-index: 2;
+        }
+        
+        .date-picker-container {
+            position: relative;
+            width: 100%;
+        }
+        
+        .date-picker-trigger {
+            width: 100%;
+            padding: 8px 35px 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: white;
+            cursor: pointer;
+            text-align: right;
+            font-size: 14px;
+            color: #333;
+            transition: border 0.3s;
+            position: relative;
+        }
+        
+        .date-picker-trigger:hover {
+            border-color: #2c5fa5;
+        }
+        
+        .date-picker-trigger.empty {
+            color: #999;
+        }
+        
+        /* تقويم فارسي */
+        .datepicker {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif !important;
+            font-size: 14px !important;
+            z-index: 1000 !important;
+        }
+        
+        .datepicker-plot-area {
+            font-size: 14px !important;
+        }
+        
+        .datepicker-day-view .datepicker-table td {
+            padding: 6px !important;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        /* نمط خاص للحقول المطلوبة */
+        .form-group.required-field label::after {
+            content: " *";
+            color: red;
+        }
+        
+        /* تنسيق الأرقام العربية */
+        .arabic-numbers {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            unicode-bidi: plaintext;
+        }
+        
+        /* طباعة - إظهار البيانات كنص فقط */
+        .print-text-value {
+            display: none;
+            font-size: 11pt;
+            margin: 1mm 0;
+            padding: 0;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        
+        /* تنسيق حقل البحث في نافذة الفتح */
+        .search-form {
+            width: 100%;
+            margin: 15px 0;
+        }
+        
+        /* تنسيق صفحة النتائج */
+        .results-container {
+            max-height: 300px;
+            overflow-y: auto;
+            margin-top: 15px;
+            border-top: 1px solid #ddd;
+            padding-top: 15px;
+        }
+        
+        .result-item {
+            padding: 10px;
+            margin-bottom: 8px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            border-right: 4px solid #2c5fa5;
+        }
+        
+        .result-item:hover {
+            background-color: #e9ecef;
+        }
+        
+        .result-item.selected {
+            background-color: #d1ecf1;
+            border-right-color: #17a2b8;
+        }
+        
+        .result-name {
+            font-weight: bold;
+            color: #2c5fa5;
+        }
+        
+        .result-details {
+            font-size: 12px;
+            color: #666;
+            margin-top: 5px;
+        }
+        
+        /* زر إضافة صف جديد */
+        .btn-add-row {
+            background-color: #2c5fa5;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            margin: 10px 0;
+            transition: background-color 0.3s;
+        }
+        
+        .btn-add-row:hover {
+            background-color: #1e4a8a;
+        }
+        
+        /* زر حذف الصف */
+        .btn-delete-row {
+            background-color: #d32f2f;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        
+        .btn-delete-row:hover {
+            background-color: #b71c1c;
+        }
+        
+        /* تنسيق حقول المعلومات الأساسية */
+        .info-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+        }
+        
+        .info-table td {
+            padding: 8px;
+            border: 1px solid #ddd;
+            vertical-align: top;
+        }
+        
+        .info-table td:first-child {
+            width: 30%;
+            background-color: #f5f5f5;
+            font-weight: bold;
+        }
+        
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        
+        .checkbox-option {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .checkbox-option label {
+            margin-bottom: 0;
+            font-weight: normal;
+        }
+        
+        /* تنسيق حقول الإدخال الخاصة بالمهارات */
+        .skills-input {
+            min-height: 120px;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.8;
+        }
+        
+        /* تنسيق خاص لمؤشرات النسبة */
+        .percentage-indicator {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            margin: 15px 0;
+        }
+        
+        .percentage-bar {
+            flex: 1;
+            height: 20px;
+            background-color: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .percentage-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #2c5fa5, #1e4a8a);
+            border-radius: 10px;
+            transition: width 0.5s ease;
+        }
+        
+        .percentage-value {
+            font-weight: bold;
+            color: #2c5fa5;
+            min-width: 60px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- الهيدر للطباعة -->
+    <div class="print-header">
+        نموذج جمع ملاحظات المتدربين
+    </div>
+
+    <!-- الفوتر للطباعة -->
+    <div class="print-footer">
+        نموذج جمع ملاحظات المتدربين - جميع الحقوق محفوظة ©
+    </div>
+
+    <!-- نافذة الحفظ -->
+    <div class="modal-overlay" id="saveModalOverlay">
+        <div class="modal">
+            <div class="modal-title">حفظ النموذج</div>
+            
+            <input type="text" id="formNameInput" class="modal-input" placeholder="أدخل اسم النموذج (مثال: ملاحظات المتدربين - قسم المساحة)" maxlength="100">
+            
+            <div id="saveMessage" class="message"></div>
+            
+            <div class="modal-buttons">
+                <button class="modal-btn primary" id="confirmSaveBtn">حفظ</button>
+                <button class="modal-btn secondary" id="cancelSaveBtn">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- نافذة الفتح المعدلة -->
+    <div class="modal-overlay" id="openModalOverlay">
+        <div class="modal">
+            <div class="modal-title">فتح نموذج محفوظ</div>
+            
+            <div class="search-form">
+                <input type="text" id="searchFormInput" class="modal-input" placeholder="أدخل اسم النموذج للبحث (مثال: ملاحظات المتدربين)">
+                <button class="modal-btn success" id="searchBtn" style="width: 100%; margin-top: 10px;">بحث</button>
+            </div>
+            
+            <div id="resultsContainer" class="results-container" style="display: none;">
+                <!-- سيتم عرض نتائج البحث هنا -->
+            </div>
+            
+            <div id="openMessage" class="message"></div>
+            
+            <div class="modal-buttons">
+                <button class="modal-btn secondary" id="cancelOpenBtn">إلغاء</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- البنر الجديد -->
+    <div class="page-header">
+        <div class="new-banner">
+            <div class="banner-title">
+                <h2>نموذج جمع ملاحظات المتدربين</h2>
+                <p style="font-size: 16px; margin-top: 5px;">معهد أجــا العالي للتدريب</p>
+            </div>
+        </div>
+        
+        <!-- أدوات التحكم الدائرية أعلى النموذج (بدون زر التقرير التحليلي) -->
+        <div class="controls controls-top">
+            <div class="control-btn-container">
+                <button class="control-btn btn-new" id="newBtnTop" title="نموذج جديد">
+                    <i class="fas fa-file"></i>
+                </button>
+                <div class="control-btn-label">جديد</div>
+            </div>
+            
+            <div class="control-btn-container">
+                <button class="control-btn btn-open" id="openBtnTop" title="فتح نموذج محفوظ">
+                    <i class="fas fa-folder-open"></i>
+                </button>
+                <div class="control-btn-label">فتح</div>
+            </div>
+            
+            <div class="control-btn-container">
+                <button class="control-btn btn-save" id="saveBtnTop" title="حفظ النموذج">
+                    <i class="fas fa-save"></i>
+                </button>
+                <div class="control-btn-label">حفظ</div>
+            </div>
+            
+            <div class="control-btn-container">
+                <button class="control-btn btn-edit-save" id="editSaveBtnTop" title="تعديل وحفظ النموذج">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <div class="control-btn-label">تعديل وحفظ</div>
+            </div>
+            
+            <div class="control-btn-container">
+                <button class="control-btn btn-print" id="printBtnTop" title="طباعة النموذج">
+                    <i class="fas fa-print"></i>
+                </button>
+                <div class="control-btn-label">طباعة</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- النموذج في صفحة واحدة -->
+    <div class="form-container" id="page1">
+        <!-- معلومات المقرر الأساسية مع إضافة اسم المتدرب -->
+        <div class="form-section">
+            <div class="section-title">معلومات المقرر التدريبي</div>
+            <!-- إضافة حقل اسم المتدرب -->
+            <div class="form-row">
+                <div class="form-group required-field">
+                    <label for="trainee_name">اسم المتدرب</label>
+                    <input type="text" id="trainee_name" class="arabic-field" placeholder="اسم المتدرب">
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-group required-field">
+                    <label for="course_name">اسم المقرر</label>
+                    <input type="text" id="course_name" class="arabic-field" placeholder="اسم المقرر">
+                </div>
+                <div class="form-group required-field">
+                    <label for="course_specialization">التخصص</label>
+                    <select id="course_specialization" class="arabic-field">
+                        <option value="">اختر التخصص</option>
+                        <option value="المساحة">المساحة</option>
+                        <option value="الانشاءات المدنية">الانشاءات المدنية</option>
+                        <option value="برمجيات الحاسب">برمجيات الحاسب</option>
+                        <option value="الأجهزة الطبية">الأجهزة الطبية</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group required-field">
+                    <label for="course_level">المستوى</label>
+                    <select id="course_level" class="arabic-field">
+                        <option value="">اختر المستوى</option>
+                        <option value="المستوى الأول">المستوى الأول</option>
+                        <option value="المستوى الثاني">المستوى الثاني</option>
+                        <option value="المستوى الثالث">المستوى الثالث</option>
+                        <option value="المستوى الرابع">المستوى الرابع</option>
+                        <option value="المستوى الخامس">المستوى الخامس</option>
+                        <option value="المستوى السادس">المستوى السادس</option>
+                        <option value="المستوى السابع">المستوى السابع</option>
+                        <option value="المستوى الثامن">المستوى الثامن</option>
+                    </select>
+                </div>
+                <div class="form-group required-field">
+                    <label for="course_date">تاريخ المقرر</label>
+                    <div class="date-picker-wrapper">
+                        <input type="text" id="course_date_display" class="date-input-with-icon arabic-field" readonly placeholder="انقر على الأيقونة لاختيار التاريخ">
+                        <div class="date-picker-icon" id="course_date_icon" title="اختر التاريخ">
+                            <i class="fas fa-calendar-alt"></i>
+                        </div>
+                        <input type="date" id="course_date" class="gregorian-date-input">
+                    </div>
+                    <div class="date-display-container">
+                        <span id="course_date_miladi_display" class="miladi-display"></span>
+                        <span id="course_date_hijri_display" class="hijri-display"></span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group required-field">
+                    <label for="trainer_name">اسم المدرب</label>
+                    <input type="text" id="trainer_name" class="arabic-field" placeholder="اسم المدرب">
+                </div>
+                <div class="form-group required-field">
+                    <label>نوع المقرر</label>
+                    <div class="radio-group">
+                        <div class="radio-option">
+                            <input type="radio" id="practical" name="course_type" value="عملي">
+                            <label for="practical">عملي</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="theoretical" name="course_type" value="نظري">
+                            <label for="theoretical">نظري</label>
+                        </div>
+                        <div class="radio-option">
+                            <input type="radio" id="mixed" name="course_type" value="نظري + عملي ">
+                            <label for="mixed">نظري + عملي </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- مصادر التعلم -->
+        <div class="form-section">
+            <div class="section-title">مصادر التعلم (كل ما يستخدمه المدرب لنقل وشرح المعرفة والمهارات للمتدرب)</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <p>يرجى تقييم مصادر التعلم التالية على مقياس من 1 (ضعيف) إلى 5 (ممتاز):</p>
+                </div>
+            </div>
+            
+            <table class="rating-table">
+                <thead>
+                    <tr>
+                        <th width="60%">المعايير/المؤشرات</th>
+                        <th width="8%">5</th>
+                        <th width="8%">4</th>
+                        <th width="8%">3</th>
+                        <th width="8%">2</th>
+                        <th width="8%">1</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>مصادر القراءة والاطلاع الخاصة بالمحتوي (كتاب – حقيبة تدريبية – ملخصات)</td>
+                        <td><input type="radio" name="reading_sources" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="reading_sources" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="reading_sources" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="reading_sources" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="reading_sources" value="1" class="rating-input"></td>
+                    </tr>
+                    <tr>
+                        <td>الوسائط التعليمية (اللوحات – الرسوم – المواد التعليمية الرقمية)</td>
+                        <td><input type="radio" name="media_sources" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="media_sources" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="media_sources" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="media_sources" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="media_sources" value="1" class="rating-input"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- معايير الأنشطة -->
+        <div class="form-section">
+            <div class="section-title">معايير الأنشطة (الشروط والمواصفات الخاصة بتصميم الأنشطة)</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <p>يرجى تقييم الأنشطة التدريبية على مقياس من 1 (ضعيف) إلى 5 (ممتاز):</p>
+                </div>
+            </div>
+            
+            <table class="rating-table">
+                <thead>
+                    <tr>
+                        <th width="60%">المعايير/المؤشرات</th>
+                        <th width="8%">5</th>
+                        <th width="8%">4</th>
+                        <th width="8%">3</th>
+                        <th width="8%">2</th>
+                        <th width="8%">1</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>تصميم الأنشطة مناسب من حيث المحتوى</td>
+                        <td><input type="radio" name="activity_content" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="activity_content" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="activity_content" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="activity_content" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="activity_content" value="1" class="rating-input"></td>
+                    </tr>
+                    <tr>
+                        <td>تصميم الأنشطة مناسب من حيث الوقت المخصص</td>
+                        <td><input type="radio" name="activity_time" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="activity_time" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="activity_time" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="activity_time" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="activity_time" value="1" class="rating-input"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- إستراتيجيات وطرائق التدريس -->
+        <div class="form-section">
+            <div class="section-title">إستراتيجيات وطرائق التدريس (الطرق والأساليب التي يستخدمها المدرب في شرح المهارات والمعارف)</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <p>يرجى تقييم إستراتيجيات وطرائق التدريس على مقياس من 1 (ضعيف) إلى 5 (ممتاز):</p>
+                </div>
+            </div>
+            
+            <table class="rating-table">
+                <thead>
+                    <tr>
+                        <th width="60%">المعايير/المؤشرات</th>
+                        <th width="8%">5</th>
+                        <th width="8%">4</th>
+                        <th width="8%">3</th>
+                        <th width="8%">2</th>
+                        <th width="8%">1</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>الإستراتيجية التعليمية مناسبة</td>
+                        <td><input type="radio" name="teaching_strategy" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="teaching_strategy" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="teaching_strategy" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="teaching_strategy" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="teaching_strategy" value="1" class="rating-input"></td>
+                    </tr>
+                    <tr>
+                        <td>طرق التدريس المستخدمة مناسبة</td>
+                        <td><input type="radio" name="teaching_methods" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="teaching_methods" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="teaching_methods" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="teaching_methods" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="teaching_methods" value="1" class="rating-input"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- المهام التعليمية -->
+        <div class="form-section">
+            <div class="section-title">المهام التعليمية (الواجبات والمهارات التي يكلفها المدرب للمتدرب بعد الانتهاء من الجلسة التدريبية)</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <p>يرجى تقييم المهام التعليمية على مقياس من 1 (ضعيف) إلى 5 (ممتاز):</p>
+                </div>
+            </div>
+            
+            <table class="rating-table">
+                <thead>
+                    <tr>
+                        <th width="60%">المعايير/المؤشرات</th>
+                        <th width="8%">5</th>
+                        <th width="8%">4</th>
+                        <th width="8%">3</th>
+                        <th width="8%">2</th>
+                        <th width="8%">1</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>عدد المهام مناسب للمحتوى المقدم</td>
+                        <td><input type="radio" name="tasks_count" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="tasks_count" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="tasks_count" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="tasks_count" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="tasks_count" value="1" class="rating-input"></td>
+                    </tr>
+                    <tr>
+                        <td>المهام التعليمية مناسبة من حيث الوقت المخصص</td>
+                        <td><input type="radio" name="tasks_time" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="tasks_time" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="tasks_time" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="tasks_time" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="tasks_time" value="1" class="rating-input"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- نسب تقييم أعمال المتدربين وطرقها -->
+        <div class="form-section">
+            <div class="section-title">نسب تقييم أعمال المتدربين وطرقها (أعمال الفترة – الاختبار العملي - الاختبار النظري)</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <p>يرجى تقييم نسب التقييم على مقياس من 1 (ضعيف) إلى 5 (ممتاز):</p>
+                </div>
+            </div>
+            
+            <table class="rating-table">
+                <thead>
+                    <tr>
+                        <th width="60%">المعايير/المؤشرات</th>
+                        <th width="8%">5</th>
+                        <th width="8%">4</th>
+                        <th width="8%">3</th>
+                        <th width="8%">2</th>
+                        <th width="8%">1</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>نسب التقييم مناسبة للمقرر</td>
+                        <td><input type="radio" name="evaluation_ratios" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="evaluation_ratios" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="evaluation_ratios" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="evaluation_ratios" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="evaluation_ratios" value="1" class="rating-input"></td>
+                    </tr>
+                    <tr>
+                        <td>يتضمن التقييم الجانب العملي والنظري</td>
+                        <td><input type="radio" name="evaluation_comprehensive" value="5" class="rating-input"></td>
+                        <td><input type="radio" name="evaluation_comprehensive" value="4" class="rating-input"></td>
+                        <td><input type="radio" name="evaluation_comprehensive" value="3" class="rating-input"></td>
+                        <td><input type="radio" name="evaluation_comprehensive" value="2" class="rating-input"></td>
+                        <td><input type="radio" name="evaluation_comprehensive" value="1" class="rating-input"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <!-- ملاحظات إضافية -->
+        <div class="form-section">
+            <div class="section-title">ملاحظات إضافية</div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ما هي أبرز نقاط القوة في هذه المقرر؟</label>
+                    <textarea id="strengths" class="arabic-field skills-input" placeholder="اكتب نقاط القوة هنا..."></textarea>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>ما هي أبرز نقاط الضعف أو التحسينات المطلوبة؟</label>
+                    <textarea id="improvements" class="arabic-field skills-input" placeholder="اكتب نقاط الضعف والتحسينات المطلوبة هنا..."></textarea>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label>اقتراحات عامة لتحسين المقرر:</label>
+                    <textarea id="suggestions" class="arabic-field skills-input" placeholder="اكتب الاقتراحات هنا..."></textarea>
+                </div>
+            </div>
+        </div>
+        
+        <!-- قسم نتائج التقييم والرسوم البيانية المعدل -->
+        <div class="form-section charts-section" id="chartsSection" style="display: none;">
+            <div class="section-title">نتائج التقييم والرسوم البيانية (استجابات المتدربين)</div>
+            
+            <div class="summary-stats" id="summaryStats">
+                <!-- سيتم ملؤها تلقائياً -->
+            </div>
+            
+            <div class="charts-container">
+                <div class="chart-card">
+                    <div class="chart-title">متوسط التقييم حسب المجالات (أعمدة)</div>
+                    <div class="chart-wrapper">
+                        <canvas id="domainsChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">متوسط التقييم حسب المجالات (خط)</div>
+                    <div class="chart-wrapper">
+                        <canvas id="distributionLineChart"></canvas>
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">متوسط التقييم حسب المجالات (دائري)</div>
+                    <div class="chart-wrapper">
+                        <canvas id="levelsPieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            
+            <div style="text-align: center; margin-top: 20px;">
+                <button class="toggle-charts-btn" id="hideChartsBtn">
+                    <i class="fas fa-eye-slash"></i> إخفاء الرسوم البيانية
+                </button>
+            </div>
+        </div>
+        
+        <!-- زر إظهار الرسوم البيانية -->
+        <div class="form-section">
+            <div class="form-row">
+                <div class="form-group" style="text-align: center;">
+                    <button class="toggle-charts-btn" id="showChartsBtn">
+                        <i class="fas fa-chart-bar"></i> إظهار نتائج التقييم والرسوم البيانية
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- تم حذف قسم التوقيع بالكامل -->
+        
+    </div>
+
+    <!-- أدوات التحكم الدائرية أسفل النموذج (بدون زر التقرير) -->
+    <div class="controls controls-bottom">
+        <div class="control-btn-container">
+            <button class="control-btn btn-new" id="newBtnBottom" title="نموذج جديد">
+                <i class="fas fa-file"></i>
+            </button>
+            <div class="control-btn-label">جديد</div>
+        </div>
+        
+        <div class="control-btn-container">
+            <button class="control-btn btn-open" id="openBtnBottom" title="فتح نموذج محفوظ">
+                <i class="fas fa-folder-open"></i>
+            </button>
+            <div class="control-btn-label">فتح</div>
+        </div>
+        
+        <div class="control-btn-container">
+            <button class="control-btn btn-save" id="saveBtnBottom" title="حفظ النموذج">
+                <i class="fas fa-save"></i>
+            </button>
+            <div class="control-btn-label">حفظ</div>
+        </div>
+        
+        <div class="control-btn-container">
+            <button class="control-btn btn-edit-save" id="editSaveBtnBottom" title="تعديل وحفظ النموذج">
+                <i class="fas fa-edit"></i>
+            </button>
+            <div class="control-btn-label">تعديل وحفظ</div>
+        </div>
+        
+        <div class="control-btn-container">
+            <button class="control-btn btn-print" id="printBtnBottom" title="طباعة النموذج">
+                <i class="fas fa-print"></i>
+            </button>
+            <div class="control-btn-label">طباعة</div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/persian-date@1.1.0/dist/persian-date.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/persian-datepicker@1.2.0/dist/js/persian-datepicker.min.js"></script>
+    <script>
+        // تعريف المتغيرات العامة
+        let db = null; // متغير لقاعدة البيانات
+        let currentFormId = null; // ID النموذج الحالي
+        let savedForms = []; // قائمة النماذج المحفوظة
+        let selectedFormId = null; // النموذج المحدد للفتح
+        let charts = {}; // لتخزين الرسوم البيانية
+        
+        // تكوين Firebase الجديد
+        const firebaseConfig = {
+            apiKey: "AIzaSyBhn9xHPmOGDY2ihL4WUMBvjeZ4h6DFp_w",
+            authDomain: "aja2026.firebaseapp.com",
+            projectId: "aja2026",
+            storageBucket: "aja2026.firebasestorage.app",
+            messagingSenderId: "125049645011",
+            appId: "1:125049645011:web:fd78a298c9709499843126",
+            measurementId: "G-130T2NWF3Y"
+        };
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // تهيئة Firebase
+            try {
+                firebase.initializeApp(firebaseConfig);
+                console.log('Firebase initialized successfully');
+                
+                db = firebase.firestore();
+                console.log('Firestore database initialized');
+                
+                testFirebaseConnection();
+            } catch (error) {
+                console.error('Error initializing Firebase:', error);
+                showMessage('خطأ في تهيئة قاعدة البيانات. تأكد من اتصال الإنترنت.', 'error', 'saveMessage');
+            }
+            
+            // تحميل النماذج المحفوظة من localStorage
+            loadSavedForms();
+            
+            // ربط أحداث الأزرار العلوية
+            setupControlButtons();
+            
+            // إعداد أزرار التحكم السفلية
+            setupBottomControls();
+            
+            // إعداد نافذة الحفظ
+            setupSaveModal();
+            
+            // إعداد نافذة الفتح الجديدة
+            setupOpenModalNew();
+            
+            // إعداد أدوات اختيار التاريخ الميلادي
+            setupGregorianDatePickers();
+            
+            // التحقق مما إذا كان هناك ID في رابط الصفحة
+            checkUrlForFormId();
+            
+            // إعداد أحداث التقييمات لتحديث الرسوم البيانية
+            setupRatingListeners();
+            
+            // إعداد أحداث أزرار الرسوم البيانية
+            setupChartsButtons();
+            
+            // تحديث الرسوم البيانية عند التحميل (إذا كانت هناك تقييمات)
+            setTimeout(() => updateChartsWithAllData(), 500);
+        });
+        
+        // اختبار اتصال Firebase
+        async function testFirebaseConnection() {
+            try {
+                const testRef = db.collection('trainee_feedback').doc('connection_test');
+                await testRef.set({
+                    test: 'connection',
+                    timestamp: firebase.firestore.FieldValue.serverTimestamp()
+                });
+                console.log('Firebase connection test successful');
+            } catch (error) {
+                console.warn('Firebase connection test failed:', error);
+            }
+        }
+        
+        // التحقق مما إذا كان هناك ID في رابط الصفحة
+        function checkUrlForFormId() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const formId = urlParams.get('formId');
+            
+            if (formId) {
+                setTimeout(() => {
+                    openFormFromDatabase(formId);
+                    showMessage('جاري تحميل النموذج...', 'loading', 'openMessage');
+                }, 1000);
+            }
+        }
+        
+        // تحميل النماذج المحفوظة
+        function loadSavedForms() {
+            const saved = localStorage.getItem('savedFormsTrainees');
+            if (saved) {
+                savedForms = JSON.parse(saved);
+                console.log('Loaded saved forms:', savedForms.length);
+            }
+        }
+        
+        // إعداد نافذة الحفظ
+        function setupSaveModal() {
+            const saveModalOverlay = document.getElementById('saveModalOverlay');
+            const confirmSaveBtn = document.getElementById('confirmSaveBtn');
+            const cancelSaveBtn = document.getElementById('cancelSaveBtn');
+            const formNameInput = document.getElementById('formNameInput');
+            
+            saveModalOverlay.addEventListener('click', function(e) {
+                if (e.target === saveModalOverlay) {
+                    closeSaveModal();
+                }
+            });
+            
+            cancelSaveBtn.addEventListener('click', closeSaveModal);
+            
+            confirmSaveBtn.addEventListener('click', function() {
+                const formName = formNameInput.value.trim();
+                if (!formName) {
+                    showMessage('الرجاء إدخال اسم للنموذج', 'error', 'saveMessage');
+                    formNameInput.focus();
+                    return;
+                }
+                
+                saveFormToDatabase(formName);
+            });
+            
+            formNameInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    confirmSaveBtn.click();
+                }
+            });
+        }
+        
+        // فتح نافذة الحفظ
+        function openSaveModal() {
+            const saveModalOverlay = document.getElementById('saveModalOverlay');
+            const formNameInput = document.getElementById('formNameInput');
+            
+            // تعيين الاسم الافتراضي
+            const courseName = document.getElementById('course_name').value;
+            const specialization = document.getElementById('course_specialization').value;
+            if (courseName && specialization) {
+                formNameInput.value = `ملاحظات ${courseName} - ${specialization}`;
+            } else if (courseName) {
+                formNameInput.value = `ملاحظات ${courseName}`;
+            } else {
+                formNameInput.value = '';
+            }
+            
+            const saveMessage = document.getElementById('saveMessage');
+            saveMessage.style.display = 'none';
+            saveMessage.className = 'message';
+            
+            saveModalOverlay.style.display = 'flex';
+            formNameInput.focus();
+            formNameInput.select();
+        }
+        
+        // فتح نافذة الحفظ للتعديل
+        function openEditSaveModal() {
+            const saveModalOverlay = document.getElementById('saveModalOverlay');
+            const formNameInput = document.getElementById('formNameInput');
+            
+            if (currentFormId && savedForms.length > 0) {
+                const currentForm = savedForms.find(form => form.id === currentFormId);
+                if (currentForm) {
+                    formNameInput.value = currentForm.name;
+                } else {
+                    formNameInput.value = `ملاحظات المتدربين`;
+                }
+            } else {
+                const courseName = document.getElementById('course_name').value;
+                const specialization = document.getElementById('course_specialization').value;
+                formNameInput.value = courseName && specialization ? `ملاحظات ${courseName} - ${specialization}` : 'ملاحظات المتدربين';
+            }
+            
+            const saveMessage = document.getElementById('saveMessage');
+            saveMessage.style.display = 'none';
+            saveMessage.className = 'message';
+            
+            saveModalOverlay.style.display = 'flex';
+            formNameInput.focus();
+            formNameInput.select();
+        }
+        
+        // إغلاق نافذة الحفظ
+        function closeSaveModal() {
+            const saveModalOverlay = document.getElementById('saveModalOverlay');
+            saveModalOverlay.style.display = 'none';
+        }
+        
+        // إعداد نافذة الفتح الجديدة
+        function setupOpenModalNew() {
+            const openModalOverlay = document.getElementById('openModalOverlay');
+            const searchBtn = document.getElementById('searchBtn');
+            const cancelOpenBtn = document.getElementById('cancelOpenBtn');
+            const searchFormInput = document.getElementById('searchFormInput');
+            
+            openModalOverlay.addEventListener('click', function(e) {
+                if (e.target === openModalOverlay) {
+                    closeOpenModalNew();
+                }
+            });
+            
+            cancelOpenBtn.addEventListener('click', closeOpenModalNew);
+            
+            searchBtn.addEventListener('click', function() {
+                const searchText = searchFormInput.value.trim();
+                if (!searchText) {
+                    showMessage('الرجاء إدخال اسم النموذج للبحث', 'error', 'openMessage');
+                    return;
+                }
+                
+                searchFormsByName(searchText);
+            });
+            
+            searchFormInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    searchBtn.click();
+                }
+            });
+        }
+        
+        // فتح نافذة الفتح الجديدة
+        function openOpenModalNew() {
+            const openModalOverlay = document.getElementById('openModalOverlay');
+            const searchFormInput = document.getElementById('searchFormInput');
+            const resultsContainer = document.getElementById('resultsContainer');
+            
+            const openMessage = document.getElementById('openMessage');
+            openMessage.style.display = 'none';
+            openMessage.className = 'message';
+            
+            resultsContainer.style.display = 'none';
+            resultsContainer.innerHTML = '';
+            
+            openModalOverlay.style.display = 'flex';
+            searchFormInput.value = '';
+            searchFormInput.focus();
+        }
+        
+        // إغلاق نافذة الفتح الجديدة
+        function closeOpenModalNew() {
+            const openModalOverlay = document.getElementById('openModalOverlay');
+            openModalOverlay.style.display = 'none';
+            selectedFormId = null;
+        }
+        
+        // البحث عن النماذج بالاسم
+        async function searchFormsByName(searchText) {
+            if (!db) {
+                showMessage('خطأ: قاعدة البيانات غير متاحة', 'error', 'openMessage');
+                return;
+            }
+            
+            showMessage('جاري البحث عن النماذج...', 'loading', 'openMessage');
+            
+            try {
+                const querySnapshot = await db.collection('trainee_feedback')
+                    .where('formName', '>=', searchText)
+                    .where('formName', '<=', searchText + '\uf8ff')
+                    .orderBy('formName')
+                    .limit(10)
+                    .get();
+                
+                const resultsContainer = document.getElementById('resultsContainer');
+                resultsContainer.innerHTML = '';
+                
+                if (querySnapshot.empty) {
+                    showMessage('لا توجد نماذج تطابق بحثك', 'info', 'openMessage');
+                    resultsContainer.style.display = 'none';
+                    return;
+                }
+                
+                const forms = [];
+                querySnapshot.forEach((doc) => {
+                    const data = doc.data();
+                    forms.push({
+                        id: doc.id,
+                        name: data.formName || 'نموذج بدون اسم',
+                        courseName: data.course_name || 'غير معروف',
+                        specialization: data.course_specialization || 'غير معروف',
+                        trainer: data.trainer_name || 'غير معروف',
+                        date: data.createdAt ? data.createdAt.toDate().toLocaleDateString('ar-EG') : 'غير معروف',
+                        fullData: data
+                    });
+                });
+                
+                displaySearchResults(forms);
+                resultsContainer.style.display = 'block';
+                showMessage(`تم العثور على ${forms.length} نموذج`, 'info', 'openMessage');
+                
+            } catch (error) {
+                console.error('Error searching forms:', error);
+                showMessage(`خطأ في البحث: ${error.message}`, 'error', 'openMessage');
+            }
+        }
+        
+        // عرض نتائج البحث
+        function displaySearchResults(forms) {
+            const resultsContainer = document.getElementById('resultsContainer');
+            resultsContainer.innerHTML = '';
+            
+            forms.forEach(form => {
+                const resultItem = document.createElement('div');
+                resultItem.className = 'result-item';
+                resultItem.dataset.id = form.id;
+                resultItem.innerHTML = `
+                    <div class="result-name">${form.name}</div>
+                    <div class="result-details">
+                        <div>المقرر: ${form.courseName}</div>
+                        <div>التخصص: ${form.specialization}</div>
+                        <div>المدرب: ${form.trainer}</div>
+                        <div>تاريخ الحفظ: ${form.date}</div>
+                    </div>
+                `;
+                
+                resultItem.addEventListener('click', function() {
+                    document.querySelectorAll('.result-item').forEach(item => {
+                        item.classList.remove('selected');
+                    });
+                    
+                    this.classList.add('selected');
+                    selectedFormId = this.dataset.id;
+                    
+                    setTimeout(() => {
+                        openFormFromDatabase(selectedFormId);
+                    }, 500);
+                });
+                
+                resultsContainer.appendChild(resultItem);
+            });
+        }
+        
+        // حفظ النموذج إلى قاعدة البيانات
+        async function saveFormToDatabase(formName) {
+            if (!db) {
+                showMessage('خطأ: قاعدة البيانات غير متاحة. تأكد من اتصال الإنترنت.', 'error', 'saveMessage');
+                return;
+            }
+            
+            const formData = collectFormData();
+            
+            formData.formName = formName;
+            formData.lastUpdated = firebase.firestore.FieldValue.serverTimestamp();
+            
+            if (!currentFormId) {
+                formData.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+            }
+            
+            formData.course_name = document.getElementById('course_name').value;
+            formData.course_specialization = document.getElementById('course_specialization').value;
+            formData.course_level = document.getElementById('course_level').value;
+            formData.trainer_name = document.getElementById('trainer_name').value;
+            formData.course_type = document.querySelector('input[name="course_type"]:checked')?.value || '';
+            
+            // إضافة نتائج التقييمات
+            const evaluationResults = calculateEvaluationResults();
+            formData.evaluationResults = evaluationResults;
+            
+            showMessage('جاري حفظ النموذج...', 'loading', 'saveMessage');
+            
+            try {
+                let docRef;
+                let isUpdate = false;
+                
+                if (currentFormId) {
+                    docRef = await db.collection('trainee_feedback').doc(currentFormId).update(formData);
+                    isUpdate = true;
+                    console.log('Document updated with ID: ', currentFormId);
+                } else {
+                    docRef = await db.collection('trainee_feedback').add(formData);
+                    currentFormId = docRef.id;
+                    console.log('Document written with ID: ', currentFormId);
+                }
+                
+                const formIndex = savedForms.findIndex(form => form.id === currentFormId);
+                if (formIndex !== -1) {
+                    savedForms[formIndex] = {
+                        id: currentFormId,
+                        name: formName,
+                        courseName: formData.course_name,
+                        specialization: formData.course_specialization,
+                        trainer: formData.trainer_name,
+                        date: new Date().toLocaleDateString('ar-EG'),
+                        fullData: formData
+                    };
+                } else {
+                    savedForms.unshift({
+                        id: currentFormId,
+                        name: formName,
+                        courseName: formData.course_name,
+                        specialization: formData.course_specialization,
+                        trainer: formData.trainer_name,
+                        date: new Date().toLocaleDateString('ar-EG'),
+                        fullData: formData
+                    });
+                }
+                
+                localStorage.setItem('savedFormsTrainees', JSON.stringify(savedForms));
+                
+                const message = isUpdate 
+                    ? `تم تحديث النموذج "${formName}" بنجاح!`
+                    : `تم حفظ النموذج "${formName}" بنجاح! ${currentFormId ? 'رقم المرجع: ' + currentFormId : ''}`;
+                
+                showMessage(message, 'success', 'saveMessage');
+                
+                // تحديث الرسوم البيانية بعد الحفظ
+                updateChartsWithAllData();
+                
+                setTimeout(() => {
+                    closeSaveModal();
+                }, 3000);
+                
+            } catch (error) {
+                console.error('Error saving document: ', error);
+                showMessage(`خطأ في الحفظ: ${error.message}`, 'error', 'saveMessage');
+            }
+        }
+        
+        // فتح نموذج من قاعدة البيانات
+        async function openFormFromDatabase(formId) {
+            if (!db) {
+                showMessage('خطأ: قاعدة البيانات غير متاحة', 'error', 'openMessage');
+                return;
+            }
+            
+            showMessage('جاري تحميل النموذج...', 'loading', 'openMessage');
+            
+            try {
+                const doc = await db.collection('trainee_feedback').doc(formId).get();
+                
+                if (!doc.exists) {
+                    showMessage('النموذج غير موجود', 'error', 'openMessage');
+                    return;
+                }
+                
+                const formData = doc.data();
+                currentFormId = formId;
+                
+                populateFormFields(formData);
+                
+                // تحديث الرسوم البيانية بجميع البيانات
+                updateChartsWithAllData();
+                // تحديث ظهور الرسوم بناءً على وجود تقييمات
+                updateChartsVisibility();
+                
+                setTimeout(() => {
+                    closeOpenModalNew();
+                    showMessage('تم تحميل النموذج بنجاح!', 'success', 'openMessage');
+                    setTimeout(() => {
+                        const openMessage = document.getElementById('openMessage');
+                        openMessage.style.display = 'none';
+                    }, 2000);
+                }, 1000);
+                
+            } catch (error) {
+                console.error('Error opening document: ', error);
+                showMessage(`خطأ في فتح النموذج: ${error.message}`, 'error', 'openMessage');
+            }
+        }
+        
+        // تعبئة حقول النموذج
+        function populateFormFields(formData) {
+            // تعبئة الحقول العادية
+            Object.keys(formData).forEach(key => {
+                const element = document.getElementById(key);
+                if (element) {
+                    if (element.type === 'checkbox') {
+                        element.checked = formData[key] === true;
+                    } else if (element.type !== 'radio') { // نتجنب الراديو هنا
+                        element.value = formData[key] || '';
+                    }
+                    
+                    if (element.type === 'date' || key.includes('date')) {
+                        const displayId = element.id + '_display';
+                        const miladiDisplayId = element.id + '_miladi_display';
+                        const hijriDisplayId = element.id + '_hijri_display';
+                        const displayElement = document.getElementById(displayId);
+                        
+                        if (displayElement && element.value) {
+                            updateDateDisplay(element.value, displayElement, miladiDisplayId, hijriDisplayId);
+                        }
+                    }
+                }
+            });
+            
+            // تعبئة مجموعات الراديو (الاختيارات)
+            const radioGroups = new Set();
+            document.querySelectorAll('input[type="radio"]').forEach(radio => radioGroups.add(radio.name));
+            
+            radioGroups.forEach(name => {
+                if (formData[name] !== undefined) {
+                    const radioToCheck = document.querySelector(`input[name="${name}"][value="${formData[name]}"]`);
+                    if (radioToCheck) {
+                        radioToCheck.checked = true;
+                    }
+                }
+            });
+            
+            // تحديث عرض التاريخ للحقول المحددة
+            const dateFields = ['course_date', 'report_date'];
+            dateFields.forEach(field => {
+                const dateInput = document.getElementById(field);
+                const displayElement = document.getElementById(field + '_display');
+                
+                if (dateInput && dateInput.value && displayElement) {
+                    updateDateDisplay(
+                        dateInput.value, 
+                        displayElement, 
+                        field + '_miladi_display', 
+                        field + '_hijri_display'
+                    );
+                }
+            });
+        }
+        
+        // جمع بيانات النموذج
+        function collectFormData() {
+            const formData = {};
+            
+            const inputs = document.querySelectorAll('input, textarea, select');
+            inputs.forEach(input => {
+                if (input.type === 'radio') {
+                    if (input.name && input.checked) {
+                        formData[input.name] = input.value;
+                    }
+                } else if (input.type === 'checkbox') {
+                    if (input.id) {
+                        formData[input.id] = input.checked;
+                    }
+                } else if (input.id && input.type !== 'button' && input.type !== 'submit') {
+                    formData[input.id] = input.value;
+                }
+            });
+            
+            const dateFields = ['course_date', 'report_date'];
+            dateFields.forEach(field => {
+                const input = document.getElementById(field);
+                if (input && input.value) {
+                    formData[field] = input.value;
+                }
+            });
+            
+            // جمع تقييمات المجالات المختلفة
+            const evaluationFields = [
+                'reading_sources', 'media_sources', 'activity_content', 'activity_time',
+                'teaching_strategy', 'teaching_methods', 'tasks_count', 'tasks_time',
+                'evaluation_ratios', 'evaluation_comprehensive'
+            ];
+            
+            evaluationFields.forEach(field => {
+                const selected = document.querySelector(`input[name="${field}"]:checked`);
+                if (selected) {
+                    formData[field] = parseInt(selected.value);
+                }
+            });
+            
+            return formData;
+        }
+        
+        // عرض رسالة
+        function showMessage(message, type, elementId) {
+            const messageElement = document.getElementById(elementId);
+            messageElement.textContent = message;
+            messageElement.className = `message ${type}`;
+            messageElement.style.display = 'block';
+        }
+        
+        // إعداد أدوات التحكم العلوية
+        function setupControlButtons() {
+            document.getElementById('newBtnTop').addEventListener('click', resetForm);
+            document.getElementById('saveBtnTop').addEventListener('click', openSaveModal);
+            document.getElementById('editSaveBtnTop').addEventListener('click', openEditSaveModal);
+            document.getElementById('openBtnTop').addEventListener('click', openOpenModalNew);
+            document.getElementById('printBtnTop').addEventListener('click', directPrint);
+        }
+        
+        // إعداد أدوات التحكم السفلية
+        function setupBottomControls() {
+            document.getElementById('newBtnBottom').addEventListener('click', resetForm);
+            document.getElementById('saveBtnBottom').addEventListener('click', openSaveModal);
+            document.getElementById('editSaveBtnBottom').addEventListener('click', openEditSaveModal);
+            document.getElementById('openBtnBottom').addEventListener('click', openOpenModalNew);
+            document.getElementById('printBtnBottom').addEventListener('click', directPrint);
+        }
+        
+        // الطباعة المباشرة
+        function directPrint() {
+            updateDateDisplaysForPrint();
+            
+            document.querySelectorAll('.btn-add-row').forEach(btn => {
+                btn.style.display = 'none';
+            });
+            
+            const bannerTitle = document.querySelector('.banner-title');
+            if (bannerTitle) {
+                bannerTitle.style.color = 'white';
+                bannerTitle.style.webkitPrintColorAdjust = 'exact';
+                bannerTitle.style.printColorAdjust = 'exact';
+            }
+            
+            setTimeout(function() {
+                window.print();
+                
+                setTimeout(function() {
+                    document.querySelectorAll('.btn-add-row').forEach(btn => {
+                        btn.style.display = '';
+                    });
+                }, 200);
+            }, 500);
+        }
+        
+        // إعداد أدوات اختيار التاريخ الميلادي
+        function setupGregorianDatePickers() {
+            const dateFields = [
+                { 
+                    id: 'course_date', 
+                    displayId: 'course_date_display', 
+                    iconId: 'course_date_icon'
+                }
+                // تم إزالة report_date لأنه لم يعد موجوداً
+            ];
+            
+            dateFields.forEach(field => {
+                const displayElement = document.getElementById(field.displayId);
+                const dateInput = document.getElementById(field.id);
+                const iconElement = document.getElementById(field.iconId);
+                
+                if (displayElement && dateInput) {
+                    if (iconElement) {
+                        iconElement.addEventListener('click', function(e) {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            dateInput.showPicker();
+                        });
+                    }
+                    
+                    displayElement.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        dateInput.showPicker();
+                    });
+                    
+                    dateInput.addEventListener('change', function() {
+                        if (this.value) {
+                            updateDateDisplay(
+                                this.value, 
+                                displayElement, 
+                                field.id + '_miladi_display', 
+                                field.id + '_hijri_display'
+                            );
+                        } else {
+                            displayElement.value = '';
+                            displayElement.placeholder = 'انقر على الأيقونة لاختيار التاريخ';
+                            const miladiElement = document.getElementById(field.id + '_miladi_display');
+                            const hijriElement = document.getElementById(field.id + '_hijri_display');
+                            if (miladiElement) miladiElement.textContent = '';
+                            if (hijriElement) hijriElement.textContent = '';
+                        }
+                    });
+                }
+            });
+        }
+        
+        // تحديث عرض التاريخ (الميلادي والهجري)
+        function updateDateDisplay(dateString, displayElement, miladiElementId, hijriElementId) {
+            if (!dateString) {
+                displayElement.value = '';
+                displayElement.placeholder = 'انقر على الأيقونة لاختيار التاريخ';
+                if (miladiElementId) {
+                    const miladiElement = document.getElementById(miladiElementId);
+                    if (miladiElement) miladiElement.textContent = '';
+                }
+                if (hijriElementId) {
+                    const hijriElement = document.getElementById(hijriElementId);
+                    if (hijriElement) hijriElement.textContent = '';
+                }
+                return;
+            }
+            
+            const date = new Date(dateString);
+            
+            const miladiDate = formatDateToMiladiArabic(date);
+            if (miladiElementId) {
+                const miladiElement = document.getElementById(miladiElementId);
+                if (miladiElement) {
+                    miladiElement.textContent = `ميلادي: ${miladiDate}`;
+                }
+            }
+            
+            if (hijriElementId) {
+                const hijriDate = convertToHijri(date);
+                const hijriElement = document.getElementById(hijriElementId);
+                if (hijriElement) {
+                    hijriElement.textContent = `هجري: ${hijriDate}`;
+                }
+            }
+            
+            displayElement.value = `${miladiDate} / ${convertToHijri(date)}`;
+        }
+        
+        // تحديث عرض التواريخ للطباعة
+        function updateDateDisplaysForPrint() {
+            const dateDisplays = document.querySelectorAll('.date-input-with-icon');
+            dateDisplays.forEach(display => {
+                if (display.value.trim()) {
+                    display.style.display = 'block';
+                }
+            });
+            
+            const dateContainers = document.querySelectorAll('.date-display-container');
+            dateContainers.forEach(container => {
+                container.style.display = 'flex';
+                container.style.visibility = 'visible';
+            });
+        }
+        
+        // تحويل التاريخ إلى صيغة ميلادية عربية
+        function formatDateToMiladiArabic(date) {
+            const day = date.getDate();
+            const month = date.getMonth() + 1;
+            const year = date.getFullYear();
+            
+            const monthNames = [
+                'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+                'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'
+            ];
+            
+            const arabicDay = toArabicNumbers(day.toString());
+            const arabicYear = toArabicNumbers(year.toString());
+            
+            return `${arabicDay} ${monthNames[month - 1]} ${arabicYear}`;
+        }
+        
+        // تحويل التاريخ الميلادي إلى هجري
+        function convertToHijri(gregorianDate) {
+            const date = new Date(gregorianDate);
+            const year = date.getFullYear();
+            const month = date.getMonth() + 1;
+            const day = date.getDate();
+            
+            const hijriYear = Math.round((year - 622) * (33/32));
+            
+            const hijriMonths = [
+                'محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة',
+                'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'
+            ];
+            
+            let hijriMonthIndex = month - 1;
+            if (day > 15) {
+                hijriMonthIndex = (hijriMonthIndex + 1) % 12;
+            }
+            
+            const hijriMonth = hijriMonths[hijriMonthIndex];
+            
+            let hijriDay = day;
+            if (hijriDay > 30) hijriDay = 30;
+            
+            const arabicDay = toArabicNumbers(hijriDay.toString());
+            const arabicYear = toArabicNumbers(hijriYear.toString());
+            
+            return `${arabicDay} ${hijriMonth} ${arabicYear} هـ`;
+        }
+        
+        // تحويل الأرقام إلى العربية
+        function toArabicNumbers(str) {
+            const arabicDigits = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+            return str.replace(/\d/g, function(digit) {
+                return arabicDigits[parseInt(digit)];
+            });
+        }
+        
+        // إعداد أحداث التقييمات
+        function setupRatingListeners() {
+            const ratingInputs = document.querySelectorAll('.rating-input');
+            ratingInputs.forEach(input => {
+                input.addEventListener('change', function() {
+                    updateChartsWithAllData();
+                    updateChartsVisibility(); // تحديث ظهور الرسوم عند تغيير التقييم
+                });
+            });
+        }
+        
+        // إعداد أحداث أزرار الرسوم البيانية
+        function setupChartsButtons() {
+            const showChartsBtn = document.getElementById('showChartsBtn');
+            const hideChartsBtn = document.getElementById('hideChartsBtn');
+            const chartsSection = document.getElementById('chartsSection');
+            
+            showChartsBtn.addEventListener('click', function() {
+                updateChartsWithAllData();
+                chartsSection.style.display = 'block';
+                showChartsBtn.style.display = 'none';
+            });
+            
+            hideChartsBtn.addEventListener('click', function() {
+                chartsSection.style.display = 'none';
+                showChartsBtn.style.display = 'block';
+            });
+        }
+        
+        // حساب نتائج التقييم من النموذج الحالي
+        function calculateEvaluationResults() {
+            const results = {
+                learningSources: {
+                    reading_sources: { value: 0, answered: false },
+                    media_sources: { value: 0, answered: false }
+                },
+                activities: {
+                    activity_content: { value: 0, answered: false },
+                    activity_time: { value: 0, answered: false }
+                },
+                teachingMethods: {
+                    teaching_strategy: { value: 0, answered: false },
+                    teaching_methods: { value: 0, answered: false }
+                },
+                tasks: {
+                    tasks_count: { value: 0, answered: false },
+                    tasks_time: { value: 0, answered: false }
+                },
+                evaluation: {
+                    evaluation_ratios: { value: 0, answered: false },
+                    evaluation_comprehensive: { value: 0, answered: false }
+                }
+            };
+            
+            let totalScore = 0;
+            let totalItems = 0;
+            
+            // حساب نتائج مصادر التعلم
+            const learningSourcesItems = ['reading_sources', 'media_sources'];
+            learningSourcesItems.forEach(item => {
+                const selected = document.querySelector(`input[name="${item}"]:checked`);
+                if (selected) {
+                    const value = parseInt(selected.value);
+                    results.learningSources[item].value = value;
+                    results.learningSources[item].answered = true;
+                    totalScore += value;
+                    totalItems++;
+                }
+            });
+            
+            // حساب نتائج الأنشطة
+            const activitiesItems = ['activity_content', 'activity_time'];
+            activitiesItems.forEach(item => {
+                const selected = document.querySelector(`input[name="${item}"]:checked`);
+                if (selected) {
+                    const value = parseInt(selected.value);
+                    results.activities[item].value = value;
+                    results.activities[item].answered = true;
+                    totalScore += value;
+                    totalItems++;
+                }
+            });
+            
+            // حساب نتائج طرق التدريس
+            const teachingMethodsItems = ['teaching_strategy', 'teaching_methods'];
+            teachingMethodsItems.forEach(item => {
+                const selected = document.querySelector(`input[name="${item}"]:checked`);
+                if (selected) {
+                    const value = parseInt(selected.value);
+                    results.teachingMethods[item].value = value;
+                    results.teachingMethods[item].answered = true;
+                    totalScore += value;
+                    totalItems++;
+                }
+            });
+            
+            // حساب نتائج المهام
+            const tasksItems = ['tasks_count', 'tasks_time'];
+            tasksItems.forEach(item => {
+                const selected = document.querySelector(`input[name="${item}"]:checked`);
+                if (selected) {
+                    const value = parseInt(selected.value);
+                    results.tasks[item].value = value;
+                    results.tasks[item].answered = true;
+                    totalScore += value;
+                    totalItems++;
+                }
+            });
+            
+            // حساب نتائج التقييم
+            const evaluationItems = ['evaluation_ratios', 'evaluation_comprehensive'];
+            evaluationItems.forEach(item => {
+                const selected = document.querySelector(`input[name="${item}"]:checked`);
+                if (selected) {
+                    const value = parseInt(selected.value);
+                    results.evaluation[item].value = value;
+                    results.evaluation[item].answered = true;
+                    totalScore += value;
+                    totalItems++;
+                }
+            });
+            
+            const averageScore = totalItems > 0 ? totalScore / totalItems : 0;
+            
+            return {
+                results: results,
+                totalScore: totalScore,
+                totalItems: totalItems,
+                averageScore: averageScore,
+                ratingLevel: getRatingLevel(averageScore)
+            };
+        }
+        
+        // الحصول على مستوى التقييم النصي
+        function getRatingLevel(average) {
+            if (average >= 4.5) return { text: 'ممتاز', class: 'rating-excellent' };
+            if (average >= 3.5) return { text: 'جيد جداً', class: 'rating-very-good' };
+            if (average >= 2.5) return { text: 'جيد', class: 'rating-good' };
+            if (average >= 1.5) return { text: 'مقبول', class: 'rating-acceptable' };
+            return { text: 'ضعيف', class: 'rating-weak' };
+        }
+        
+        // حساب متوسط كل مجال بناءً على التقييمات الحالية فقط
+        function getCurrentFormDomainAverages() {
+            const evaluation = calculateEvaluationResults();
+            
+            // دالة مساعدة لحساب متوسط مجال معين
+            function averageDomain(domainObj) {
+                let sum = 0;
+                let count = 0;
+                for (let key in domainObj) {
+                    if (domainObj[key].answered) {
+                        sum += domainObj[key].value;
+                        count++;
+                    }
+                }
+                return count > 0 ? sum / count : 0;
+            }
+            
+            return {
+                learningSources: averageDomain(evaluation.results.learningSources),
+                activities: averageDomain(evaluation.results.activities),
+                teachingMethods: averageDomain(evaluation.results.teachingMethods),
+                tasks: averageDomain(evaluation.results.tasks),
+                evaluation: averageDomain(evaluation.results.evaluation),
+                averageScore: evaluation.averageScore
+            };
+        }
+        
+        // تحديث الإحصائيات الموجزة (عرض متوسط كل مجال)
+        function updateSummaryStats(currentResults) {
+            const summaryStats = document.getElementById('summaryStats');
+            
+            // دالة مساعدة للحصول على مستوى التقييم النصي لكل مجال
+            function getDomainLevel(avg) {
+                if (avg >= 4.5) return { text: 'ممتاز', class: 'rating-excellent' };
+                if (avg >= 3.5) return { text: 'جيد جداً', class: 'rating-very-good' };
+                if (avg >= 2.5) return { text: 'جيد', class: 'rating-good' };
+                if (avg >= 1.5) return { text: 'مقبول', class: 'rating-acceptable' };
+                return { text: 'ضعيف', class: 'rating-weak' };
+            }
+            
+            const domains = [
+                { label: 'مصادر التعلم', value: currentResults.learningSources },
+                { label: 'الأنشطة', value: currentResults.activities },
+                { label: 'طرق التدريس', value: currentResults.teachingMethods },
+                { label: 'المهام التعليمية', value: currentResults.tasks },
+                { label: 'التقييم', value: currentResults.evaluation }
+            ];
+            
+            let html = '';
+            domains.forEach(domain => {
+                const level = getDomainLevel(domain.value);
+                html += `
+                    <div class="stat-card">
+                        <div class="stat-label">${domain.label}</div>
+                        <div class="stat-value">${domain.value.toFixed(2)}</div>
+                        <div class="rating-level ${level.class}">${level.text}</div>
+                    </div>
+                `;
+            });
+            
+            // إضافة بطاقة للمتوسط العام (اختياري)
+            html += `
+                <div class="stat-card">
+                    <div class="stat-label">متوسط التقييم العام</div>
+                    <div class="stat-value">${currentResults.averageScore.toFixed(2)}</div>
+                    <div class="rating-level ${getDomainLevel(currentResults.averageScore).class}">
+                        ${getDomainLevel(currentResults.averageScore).text}
+                    </div>
+                </div>
+            `;
+            
+            summaryStats.innerHTML = html;
+        }
+        
+        // إنشاء رسم بياني للمجالات (أعمدة)
+        function createDomainsChart(currentResults) {
+            const ctx = document.getElementById('domainsChart').getContext('2d');
+            if (charts.domainsChart) charts.domainsChart.destroy();
+            
+            const labels = ['مصادر التعلم', 'الأنشطة', 'طرق التدريس', 'المهام', 'التقييم'];
+            const data = [
+                currentResults.learningSources,
+                currentResults.activities,
+                currentResults.teachingMethods,
+                currentResults.tasks,
+                currentResults.evaluation
+            ];
+            
+            charts.domainsChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'متوسط التقييم',
+                        data: data,
+                        backgroundColor: 'rgba(44, 95, 165, 0.7)',
+                        borderColor: 'rgba(44, 95, 165, 1)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, max: 5 } }
+                }
+            });
+        }
+        
+        // إنشاء رسم بياني خطي للمجالات
+        function createLineChart(currentResults) {
+            const ctx = document.getElementById('distributionLineChart').getContext('2d');
+            if (charts.distributionLineChart) charts.distributionLineChart.destroy();
+            
+            const labels = ['مصادر التعلم', 'الأنشطة', 'طرق التدريس', 'المهام', 'التقييم'];
+            const data = [
+                currentResults.learningSources,
+                currentResults.activities,
+                currentResults.teachingMethods,
+                currentResults.tasks,
+                currentResults.evaluation
+            ];
+            
+            charts.distributionLineChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'متوسط التقييم',
+                        data: data,
+                        fill: false,
+                        borderColor: 'rgb(75, 192, 192)',
+                        tension: 0.1,
+                        pointBackgroundColor: 'rgba(44, 95, 165, 0.8)',
+                        pointBorderColor: '#fff',
+                        pointRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true, max: 5 } }
+                }
+            });
+        }
+        
+        // إنشاء رسم بياني دائري للمجالات
+        function createPieChart(currentResults) {
+            const ctx = document.getElementById('levelsPieChart').getContext('2d');
+            if (charts.levelsPieChart) charts.levelsPieChart.destroy();
+            
+            const labels = ['مصادر التعلم', 'الأنشطة', 'طرق التدريس', 'المهام', 'التقييم'];
+            const data = [
+                currentResults.learningSources,
+                currentResults.activities,
+                currentResults.teachingMethods,
+                currentResults.tasks,
+                currentResults.evaluation
+            ];
+            
+            charts.levelsPieChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        data: data,
+                        backgroundColor: [
+                            'rgba(255, 99, 132, 0.7)',
+                            'rgba(54, 162, 235, 0.7)',
+                            'rgba(255, 206, 86, 0.7)',
+                            'rgba(75, 192, 192, 0.7)',
+                            'rgba(153, 102, 255, 0.7)'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { position: 'right' },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.label || '';
+                                    let value = context.raw || 0;
+                                    return `${label}: ${value.toFixed(2)}`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // تحديث جميع الرسوم البيانية بناءً على البيانات الحالية فقط
+        function updateChartsWithAllData() {
+            const currentResults = getCurrentFormDomainAverages(); // من النموذج الحالي فقط
+            
+            updateSummaryStats(currentResults);
+            createDomainsChart(currentResults);        // رسم الأعمدة
+            createLineChart(currentResults);           // رسم الخطي
+            createPieChart(currentResults);            // رسم الدائري
+        }
+        
+        // تحديث ظهور الرسوم البيانية بناءً على وجود تقييمات
+        function updateChartsVisibility() {
+            const currentResults = calculateEvaluationResults();
+            const chartsSection = document.getElementById('chartsSection');
+            const showChartsBtn = document.getElementById('showChartsBtn');
+            
+            if (currentResults.totalItems > 0) {
+                // إذا كان هناك أي تقييمات، نعرض الرسوم
+                chartsSection.style.display = 'block';
+                showChartsBtn.style.display = 'none';
+                // تحديث البيانات
+                updateChartsWithAllData();
+            } else {
+                // إذا لم يكن هناك تقييمات، نخفي الرسوم
+                chartsSection.style.display = 'none';
+                showChartsBtn.style.display = 'block';
+            }
+        }
+        
+        // إعادة تعيين النموذج الكامل
+        function resetForm() {
+            if (confirm('هل أنت متأكد من رغبتك في إنشاء نموذج جديد؟ سيتم فقدان جميع البيانات غير المحفوظة.')) {
+                document.querySelectorAll('input[type="text"], textarea, select').forEach(element => {
+                    if (element.type === 'text' || element.tagName === 'TEXTAREA' || element.tagName === 'SELECT') {
+                        element.value = '';
+                    }
+                });
+                
+                document.querySelectorAll('input[type="radio"], input[type="checkbox"]').forEach(input => {
+                    input.checked = false;
+                });
+                
+                const dateDisplays = document.querySelectorAll('.date-input-with-icon');
+                dateDisplays.forEach(display => {
+                    display.value = '';
+                });
+                
+                const dateInputs = document.querySelectorAll('.gregorian-date-input');
+                dateInputs.forEach(input => {
+                    input.value = '';
+                });
+                
+                const miladiDisplays = document.querySelectorAll('.miladi-display');
+                miladiDisplays.forEach(display => {
+                    display.textContent = '';
+                });
+                
+                const hijriDisplays = document.querySelectorAll('.hijri-display');
+                hijriDisplays.forEach(display => {
+                    display.textContent = '';
+                });
+                
+                // إخفاء الرسوم البيانية
+                document.getElementById('chartsSection').style.display = 'none';
+                document.getElementById('showChartsBtn').style.display = 'block';
+                
+                currentFormId = null;
+                
+                // تحديث الرسوم البيانية
+                updateChartsWithAllData();
+                
+                alert('تم إعادة تعيين النموذج بنجاح. يمكنك الآن بدء تعبئة نموذج جديد.');
+            }
+        }
+    </script>
+</body>
+</html>

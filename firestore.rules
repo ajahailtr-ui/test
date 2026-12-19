@@ -1,0 +1,556 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default deny all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helper functions
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function isValidDepartment(dept) {
+      return dept in ['civil', 'surveying', 'software', 'medical', 'bridging'];
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['id', 'name', 'email', 'role'])
+        && isValidId(data.id)
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 200
+        && data.email is string && data.email.size() > 0 && data.email.size() <= 200
+        && data.role in ['trainee', 'trainer', 'admin']
+        && (!('password' in data) || (data.password is string && data.password.size() <= 200))
+        && (!('departmentId' in data) || isValidDepartment(data.departmentId))
+        && (!('levelNumber' in data) || (data.levelNumber is number && data.levelNumber >= 1 && data.levelNumber <= 9))
+        && (!('nationalId' in data) || (data.nationalId is string && data.nationalId.size() <= 64))
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 64))
+        && (!('traineeNumber' in data) || data.traineeNumber is number)
+        && (!('extraNumber' in data) || (data.extraNumber is string && data.extraNumber.size() <= 64))
+        && (!('nationality' in data) || (data.nationality is string && data.nationality.size() <= 64))
+        && (!('term' in data) || (data.term is string && data.term.size() <= 200))
+        && (!('specialization' in data) || (data.specialization is string && data.specialization.size() <= 200))
+        && (!('canAccessAllDepartments' in data) || data.canAccessAllDepartments is bool)
+        && (!('avatar' in data) || (data.avatar is string && data.avatar.size() <= 500000))
+        && (!('assignedCourseCodes' in data) || (data.assignedCourseCodes is list && data.assignedCourseCodes.size() <= 150))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidCourse(data) {
+      return data.keys().hasAll(['code', 'nameAr', 'departmentId', 'level'])
+        && isValidId(data.code)
+        && data.nameAr is string && data.nameAr.size() > 0 && data.nameAr.size() <= 300
+        && isValidDepartment(data.departmentId)
+        && data.level is number && data.level >= 1 && data.level <= 9
+        && (!('nameEn' in data) || (data.nameEn is string && data.nameEn.size() <= 300))
+        && (!('creditHours' in data) || data.creditHours is number)
+        && (!('contactHours' in data) || data.contactHours is number)
+        && (!('term' in data) || (data.term is string && data.term.size() <= 200))
+        && (!('prerequisite' in data) || (data.prerequisite is string && data.prerequisite.size() <= 300))
+        && (!('description' in data) || (data.description is string && data.description.size() <= 3000))
+        && (!('bannerUrl' in data) || (data.bannerUrl is string && data.bannerUrl.size() <= 900000))
+        && (!('enrolledTraineeIds' in data) || (data.enrolledTraineeIds is list && data.enrolledTraineeIds.size() <= 500));
+    }
+
+    function isValidExam(data) {
+      return data.keys().hasAll(['id', 'title', 'departmentId', 'courseCode', 'levelNumber', 'status', 'questions'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && isValidDepartment(data.departmentId)
+        && isValidId(data.courseCode)
+        && data.levelNumber is number && data.levelNumber >= 1 && data.levelNumber <= 9
+        && data.status in ['published', 'draft', 'archived']
+        && data.questions is list && data.questions.size() <= 200
+        && (!('courseName' in data) || (data.courseName is string && data.courseName.size() <= 300))
+        && (!('durationMinutes' in data) || data.durationMinutes is number)
+        && (!('totalScore' in data) || data.totalScore is number)
+        && (!('passingScore' in data) || data.passingScore is number)
+        && (!('instructions' in data) || (data.instructions is string && data.instructions.size() <= 5000))
+        && (!('startDate' in data) || (data.startDate is string && data.startDate.size() <= 64))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!('isComprehensive' in data) || data.isComprehensive is bool)
+        && (!('bannerUrl' in data) || (data.bannerUrl is string && data.bannerUrl.size() <= 900000))
+        && (!('allowMultipleAttempts' in data) || data.allowMultipleAttempts is bool)
+        && (!('maxAttempts' in data) || (data.maxAttempts is number && data.maxAttempts >= 0 && data.maxAttempts <= 100))
+        && (!('reuseCount' in data) || (data.reuseCount is number && data.reuseCount >= 0 && data.reuseCount <= 1000))
+        && (!('reusedFromExamId' in data) || (data.reusedFromExamId is string && data.reusedFromExamId.size() <= 128))
+        && (!('traineeRoles' in data) || (data.traineeRoles is list && data.traineeRoles.size() <= 200))
+        && (!('targetLevelNumbers' in data) || (data.targetLevelNumbers is list && data.targetLevelNumbers.size() >= 1 && data.targetLevelNumbers.size() <= 9 && data.targetLevelNumbers[0] is number));
+    }
+
+    function isValidSubmission(data) {
+      return data.keys().hasAll(['id', 'examId', 'departmentId', 'courseCode', 'traineeId', 'traineeName'])
+        && isValidId(data.id)
+        && isValidId(data.examId)
+        && isValidDepartment(data.departmentId)
+        && isValidId(data.courseCode)
+        && isValidId(data.traineeId)
+        && data.traineeName is string && data.traineeName.size() > 0 && data.traineeName.size() <= 200
+        && (!('examTitle' in data) || (data.examTitle is string && data.examTitle.size() <= 300))
+        && (!('traineeNationalId' in data) || (data.traineeNationalId is string && data.traineeNationalId.size() <= 64))
+        && (!('score' in data) || data.score is number)
+        && (!('totalScore' in data) || data.totalScore is number)
+        && (!('percentage' in data) || data.percentage is number)
+        && (!('isPassed' in data) || data.isPassed is bool)
+        && (!('submittedAt' in data) || (data.submittedAt is string && data.submittedAt.size() <= 64))
+        && (!('answers' in data) || data.answers is map)
+        && (!('examScore' in data) || data.examScore is number)
+        && (!('courseworkScore' in data) || data.courseworkScore is number)
+        && (!('finalTotalScore' in data) || data.finalTotalScore is number)
+        && (!('essayGrades' in data) || data.essayGrades is map)
+        && (!('pendingManualGrading' in data) || data.pendingManualGrading is bool)
+        && (!('trainerFeedback' in data) || (data.trainerFeedback is string && data.trainerFeedback.size() <= 2000))
+        && (!('attemptNumber' in data) || (data.attemptNumber is number && data.attemptNumber >= 1 && data.attemptNumber <= 500))
+        && (!('traineeExamRole' in data) || (data.traineeExamRole is string && data.traineeExamRole.size() <= 128));
+    }
+
+    function isValidSystemMeta(data) {
+      return data.keys().hasAll(['migrationVersion', 'executedAt'])
+        && data.migrationVersion is string && data.migrationVersion.size() > 0 && data.migrationVersion.size() <= 128
+        && data.executedAt is string && data.executedAt.size() > 0 && data.executedAt.size() <= 64;
+    }
+
+    // Test connection doc
+    match /test/connection {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // System Migration Meta
+    match /system_meta/{metaId} {
+      allow read: if isValidId(metaId);
+      allow create, update: if isValidId(metaId) && isValidSystemMeta(incoming());
+      allow delete: if false;
+    }
+
+    // Users Collection
+    match /users/{userId} {
+      allow read: if true;
+      allow create, update: if isValidId(userId) && isValidUser(incoming()) && incoming().id == userId;
+      allow delete: if isValidId(userId);
+    }
+
+    // Courses Collection
+    match /courses/{courseCode} {
+      allow read: if true;
+      allow create, update: if isValidId(courseCode) && isValidCourse(incoming()) && incoming().code == courseCode;
+      allow delete: if isValidId(courseCode);
+    }
+
+    // Exams Collection
+    match /exams/{examId} {
+      allow read: if true;
+      allow create, update: if isValidId(examId) && isValidExam(incoming()) && incoming().id == examId;
+      allow delete: if isValidId(examId);
+    }
+
+    function isValidSurveyResult(data) {
+      return data.keys().hasAll(['id', 'examId', 'departmentId', 'courseCode', 'courseName', 'traineeId', 'traineeName', 'ratings', 'averageScore', 'submittedAt'])
+        && isValidId(data.id)
+        && isValidId(data.examId)
+        && isValidDepartment(data.departmentId)
+        && isValidId(data.courseCode)
+        && data.courseName is string && data.courseName.size() > 0 && data.courseName.size() <= 300
+        && isValidId(data.traineeId)
+        && data.traineeName is string && data.traineeName.size() > 0 && data.traineeName.size() <= 200
+        && data.ratings is map
+        && data.averageScore is number && data.averageScore >= 1 && data.averageScore <= 5
+        && data.submittedAt is string && data.submittedAt.size() <= 64
+        && (!('examTitle' in data) || (data.examTitle is string && data.examTitle.size() <= 300))
+        && (!('submissionId' in data) || (data.submissionId is string && data.submissionId.size() <= 128))
+        && (!('courseSpecialization' in data) || (data.courseSpecialization is string && data.courseSpecialization.size() <= 200))
+        && (!('courseLevel' in data) || (data.courseLevel is string && data.courseLevel.size() <= 128))
+        && (!('courseDate' in data) || (data.courseDate is string && data.courseDate.size() <= 64))
+        && (!('courseDateHijri' in data) || (data.courseDateHijri is string && data.courseDateHijri.size() <= 100))
+        && (!('courseType' in data) || data.courseType in ['عملي', 'نظري', 'نظري + عملي'])
+        && (!('trainerName' in data) || (data.trainerName is string && data.trainerName.size() <= 200))
+        && (!('traineeNationalId' in data) || (data.traineeNationalId is string && data.traineeNationalId.size() <= 64))
+        && (!('domainAverages' in data) || data.domainAverages is map)
+        && (!('ratingLevel' in data) || (data.ratingLevel is string && data.ratingLevel.size() <= 64))
+        && (!('strengths' in data) || (data.strengths is string && data.strengths.size() <= 2000))
+        && (!('improvements' in data) || (data.improvements is string && data.improvements.size() <= 2000))
+        && (!('suggestions' in data) || (data.suggestions is string && data.suggestions.size() <= 2000));
+    }
+
+    // Exam Submissions Collection
+    match /submissions/{submissionId} {
+      allow read: if true;
+      allow create, update: if isValidId(submissionId) && isValidSubmission(incoming()) && incoming().id == submissionId;
+      allow delete: if isValidId(submissionId);
+    }
+
+    // Trainee Feedback Survey Collection: نتيجة استطلاع آراء المتدربين
+    match /{collectionName}/{surveyId} {
+      allow read: if collectionName == 'نتيجة استطلاع آراء المتدربين';
+      allow create, update: if collectionName == 'نتيجة استطلاع آراء المتدربين'
+        && isValidId(surveyId)
+        && isValidSurveyResult(incoming())
+        && incoming().id == surveyId;
+      allow delete: if collectionName == 'نتيجة استطلاع آراء المتدربين' && isValidId(surveyId);
+    }
+
+    function isValidDecisionComplianceEval(evalObj) {
+      return evalObj is map
+        && evalObj.keys().hasAll(['overallScore', 'averageStars', 'evaluatorName', 'evaluatorRole', 'evaluatedAt', 'items'])
+        && evalObj.overallScore is number && evalObj.overallScore >= 0 && evalObj.overallScore <= 100
+        && evalObj.averageStars is number && evalObj.averageStars >= 1 && evalObj.averageStars <= 5
+        && evalObj.evaluatorName is string && evalObj.evaluatorName.size() > 0 && evalObj.evaluatorName.size() <= 200
+        && evalObj.evaluatorRole is string && evalObj.evaluatorRole.size() > 0 && evalObj.evaluatorRole.size() <= 200
+        && evalObj.evaluatedAt is string && evalObj.evaluatedAt.size() > 0 && evalObj.evaluatedAt.size() <= 64
+        && evalObj.items is list && evalObj.items.size() <= 50
+        && (!('summaryNotes' in evalObj) || (evalObj.summaryNotes is string && evalObj.summaryNotes.size() <= 3000));
+    }
+
+    function isValidEvaluationMeeting(data) {
+      return data.keys().hasAll(['id', 'title', 'meetingType', 'committeeName', 'date', 'status', 'minutesSummary'])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && data.meetingType in ['دوري', 'تحكيم ومراجعة', 'طارئ']
+        && data.committeeName is string && data.committeeName.size() > 0 && data.committeeName.size() <= 200
+        && (!('departmentId' in data) || data.departmentId == 'all' || isValidDepartment(data.departmentId))
+        && data.date is string && data.date.size() > 0 && data.date.size() <= 64
+        && data.status in ['مجدول', 'منعقد', 'معتمد']
+        && data.minutesSummary is string && data.minutesSummary.size() <= 8000
+        && (!('term' in data) || (data.term is string && data.term.size() <= 200))
+        && (!('hijriDate' in data) || (data.hijriDate is string && data.hijriDate.size() <= 64))
+        && (!('time' in data) || (data.time is string && data.time.size() <= 64))
+        && (!('location' in data) || (data.location is string && data.location.size() <= 300))
+        && (!('referenceCode' in data) || (data.referenceCode is string && data.referenceCode.size() <= 64))
+        && (!('teamMembers' in data) || (data.teamMembers is list && data.teamMembers.size() <= 50))
+        && (!('objectives' in data) || (data.objectives is list && data.objectives.size() <= 50))
+        && (!('conditions' in data) || (data.conditions is list && data.conditions.size() <= 50))
+        && (!('decisions' in data) || (data.decisions is list && data.decisions.size() <= 50))
+        && (!('mechanisms' in data) || (data.mechanisms is list && data.mechanisms.size() <= 50))
+        && (!('signatures' in data) || (data.signatures is list && data.signatures.size() <= 30 && (data.signatures.size() == 0 || (data.signatures[0] is map && data.signatures[0].keys().hasAll(['id', 'name', 'title', 'signed'])))))
+        && (!('decisionComplianceEval' in data) || isValidDecisionComplianceEval(data.decisionComplianceEval))
+        && (!('skipAutoArchive' in data) || data.skipAutoArchive is bool)
+        && (!('createdBy' in data) || (data.createdBy is string && data.createdBy.size() <= 200))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidArchivedMeeting(data) {
+      return isValidEvaluationMeeting(data)
+        && data.keys().hasAll(['archivedAt', 'archiveMode', 'archiveReason', 'originalCreatedAt'])
+        && data.archivedAt is string && data.archivedAt.size() > 0 && data.archivedAt.size() <= 64
+        && data.archiveMode in ['auto', 'manual']
+        && data.archiveReason is string && data.archiveReason.size() > 0 && data.archiveReason.size() <= 300
+        && data.originalCreatedAt is string && data.originalCreatedAt.size() <= 64
+        && (!('archivedBy' in data) || (data.archivedBy is string && data.archivedBy.size() <= 200));
+    }
+
+    function isValidCriteriaReview(data) {
+      return data.keys().hasAll(['id', 'toolName', 'toolCategory', 'departmentId', 'reviewerName', 'reviewDate', 'checklist', 'effectivenessScore', 'readinessStatus'])
+        && isValidId(data.id)
+        && data.toolName is string && data.toolName.size() > 0 && data.toolName.size() <= 300
+        && data.toolCategory in ['اختبار نظري', 'اختبار عملي', 'اختبار شامل', 'نموذج تقييم أداء', 'مصفوفة مواءمة']
+        && (data.departmentId == 'all' || isValidDepartment(data.departmentId))
+        && data.reviewerName is string && data.reviewerName.size() > 0 && data.reviewerName.size() <= 200
+        && data.reviewDate is string && data.reviewDate.size() > 0 && data.reviewDate.size() <= 64
+        && data.checklist is list && data.checklist.size() <= 40
+        && data.effectivenessScore is number && data.effectivenessScore >= 0 && data.effectivenessScore <= 100
+        && data.readinessStatus in ['جاهز ومعتمد', 'جاهز بملاحظات', 'يتطلب تحسين وتعديل', 'غير مقبول']
+        && (!('courseCode' in data) || (data.courseCode is string && data.courseCode.size() <= 64))
+        && (!('examId' in data) || (data.examId is string && data.examId.size() <= 128))
+        && (!('indicatorCode' in data) || (data.indicatorCode is string && data.indicatorCode.size() <= 64))
+        && (!('strengths' in data) || (data.strengths is string && data.strengths.size() <= 3000))
+        && (!('requiredAdjustments' in data) || (data.requiredAdjustments is string && data.requiredAdjustments.size() <= 3000))
+        && (!('decisionNotes' in data) || (data.decisionNotes is string && data.decisionNotes.size() <= 3000))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    function isValidEvaluationWorkflow(data) {
+      return data.keys().hasAll(['id', 'examId', 'examTitle', 'departmentId', 'courseCode', 'currentStep', 'steps', 'finalDecision'])
+        && isValidId(data.id)
+        && isValidId(data.examId)
+        && data.examTitle is string && data.examTitle.size() > 0 && data.examTitle.size() <= 300
+        && isValidDepartment(data.departmentId)
+        && isValidId(data.courseCode)
+        && data.currentStep is number && data.currentStep >= 1 && data.currentStep <= 5
+        && data.steps is list && data.steps.size() <= 10
+        && data.finalDecision in ['pending_review', 'approved_published', 'returned_for_revision']
+        && (!('questionReviews' in data) || data.questionReviews is map)
+        && (!('decisionBy' in data) || (data.decisionBy is string && data.decisionBy.size() <= 200))
+        && (!('decisionAt' in data) || (data.decisionAt is string && data.decisionAt.size() <= 64))
+        && (!('revisionComments' in data) || (data.revisionComments is string && data.revisionComments.size() <= 3000))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    // Evaluation Committee Meetings
+    match /evaluation_meetings/{meetingId} {
+      allow read: if true;
+      allow create, update: if isValidId(meetingId)
+        && isValidEvaluationMeeting(incoming())
+        && incoming().id == meetingId;
+      allow delete: if isValidId(meetingId);
+    }
+
+    // Archived Evaluation Committee Meetings & Decisions
+    match /evaluation_meetings_archive/{archiveId} {
+      allow read: if true;
+      allow create, update: if isValidId(archiveId)
+        && isValidArchivedMeeting(incoming())
+        && incoming().id == archiveId;
+      allow delete: if isValidId(archiveId);
+    }
+
+    // Acceptance Criteria & Assessment Tool Reviews
+    match /evaluation_criteria_reviews/{reviewId} {
+      allow read: if true;
+      allow create, update: if isValidId(reviewId)
+        && isValidCriteriaReview(incoming())
+        && incoming().id == reviewId;
+      allow delete: if isValidId(reviewId);
+    }
+
+    // Assessment Workflow & Question Review Records
+    match /evaluation_workflows/{workflowId} {
+      allow read: if true;
+      allow create, update: if isValidId(workflowId)
+        && isValidEvaluationWorkflow(incoming())
+        && incoming().id == workflowId;
+      allow delete: if isValidId(workflowId);
+    }
+
+    function isValidEvaluationFormRecord(data) {
+      return data.keys().hasAll([
+          'id', 'templateId', 'formTitle', 'indicatorCode', 'sourceDocTitle',
+          'departmentId', 'term', 'recordDate', 'preparedBy', 'status', 'metadata', 'rows'
+        ])
+        && isValidId(data.id)
+        && data.templateId in [
+          'trainer_observation_100',
+          'committee_exam_alignment_review',
+          'results_analysis_report',
+          'improvement_plans_follow_up',
+          'internal_audit_report',
+          'periodic_update_plan',
+          'honesty_justice_arbitration',
+          'department_council_minutes',
+          'assessment_committee_minutes',
+          'comprehensive_tools_alignment'
+        ]
+        && data.formTitle is string && data.formTitle.size() > 0 && data.formTitle.size() <= 300
+        && data.indicatorCode is string && data.indicatorCode.size() > 0 && data.indicatorCode.size() <= 64
+        && data.sourceDocTitle is string && data.sourceDocTitle.size() > 0 && data.sourceDocTitle.size() <= 200
+        && (data.departmentId == 'all' || isValidDepartment(data.departmentId))
+        && data.term is string && data.term.size() <= 200
+        && data.recordDate is string && data.recordDate.size() > 0 && data.recordDate.size() <= 64
+        && data.preparedBy is string && data.preparedBy.size() > 0 && data.preparedBy.size() <= 200
+        && data.status in ['مسودة', 'قيد المراجعة', 'معتمد']
+        && data.metadata is map
+        && data.rows is list && data.rows.size() <= 60
+        && (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() <= 200))
+        && (!('totalScore' in data) || data.totalScore is number)
+        && (!('maxScore' in data) || data.maxScore is number)
+        && (!('achievementRate' in data) || (data.achievementRate is number && data.achievementRate >= 0 && data.achievementRate <= 100))
+        && (!('extraRows' in data) || (data.extraRows is list && data.extraRows.size() <= 60))
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 4000))
+        && (!('strengths' in data) || (data.strengths is string && data.strengths.size() <= 3000))
+        && (!('improvements' in data) || (data.improvements is string && data.improvements.size() <= 3000))
+        && (!('signOffNote' in data) || (data.signOffNote is string && data.signOffNote.size() <= 3000))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64));
+    }
+
+    // Official Drive Evaluation Forms & Reports Archive
+    match /evaluation_form_records/{recordId} {
+      allow read: if true;
+      allow create, update: if isValidId(recordId)
+        && isValidEvaluationFormRecord(incoming())
+        && incoming().id == recordId;
+      allow delete: if isValidId(recordId);
+    }
+
+    function isValidMeetingNotification(data) {
+      return data.keys().hasAll([
+          'id', 'meetingId', 'meetingTitle', 'committeeName', 'eventType',
+          'summary', 'meetingDate', 'meetingTime', 'meetingLocation',
+          'recipientUserIds', 'recipientNames', 'recipientEmails',
+          'readByUserIds', 'channels', 'emailSubject', 'emailBody',
+          'createdBy', 'createdAt'
+        ])
+        && isValidId(data.id)
+        && isValidId(data.meetingId)
+        && data.meetingTitle is string && data.meetingTitle.size() > 0 && data.meetingTitle.size() <= 300
+        && data.committeeName is string && data.committeeName.size() > 0 && data.committeeName.size() <= 200
+        && data.eventType in ['created', 'rescheduled', 'updated', 'reminder']
+        && data.summary is string && data.summary.size() > 0 && data.summary.size() <= 1000
+        && (!('changeDetails' in data) || (data.changeDetails is string && data.changeDetails.size() <= 1500))
+        && data.meetingDate is string && data.meetingDate.size() > 0 && data.meetingDate.size() <= 64
+        && (!('meetingHijriDate' in data) || (data.meetingHijriDate is string && data.meetingHijriDate.size() <= 64))
+        && data.meetingTime is string && data.meetingTime.size() <= 64
+        && data.meetingLocation is string && data.meetingLocation.size() <= 300
+        && data.recipientUserIds is list && data.recipientUserIds.size() <= 50
+        && data.recipientNames is list && data.recipientNames.size() <= 50
+        && data.recipientEmails is list && data.recipientEmails.size() <= 50
+        && data.readByUserIds is list && data.readByUserIds.size() <= 100
+        && data.channels is map
+        && data.emailSubject is string && data.emailSubject.size() > 0 && data.emailSubject.size() <= 300
+        && data.emailBody is string && data.emailBody.size() > 0 && data.emailBody.size() <= 5000
+        && data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() <= 200
+        && data.createdAt is string && data.createdAt.size() > 0 && data.createdAt.size() <= 64;
+    }
+
+    // Instant Meeting Notifications (In-App & Email Dispatch Log)
+    match /meeting_notifications/{notificationId} {
+      allow read: if true;
+      allow create, update: if isValidId(notificationId)
+        && isValidMeetingNotification(incoming())
+        && incoming().id == notificationId;
+      allow delete: if isValidId(notificationId);
+    }
+
+    function isValidTrainerPortfolio(data) {
+      return data.keys().hasAll([
+          'id', 'recordType', 'title', 'departmentId', 'specialization',
+          'courseCode', 'courseName', 'trainerName', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'recordType', 'title', 'departmentId', 'specialization',
+          'courseCode', 'courseName', 'levelLabel', 'term', 'trainerName',
+          'creditHours', 'theoreticalHours', 'practicalHours', 'totalContactHours',
+          'prerequisite', 'courseDescription', 'generalObjective',
+          'equipmentAndTools', 'safetyInstructions', 'gradeDistribution',
+          'unitPlans', 'lectureWeekLabel', 'lectureTopic',
+          'detailedObjectivesList', 'skillsList', 'mainTasksAndTools',
+          'attendanceSheet', 'strategyMatrix', 'syllabusDetailedRows',
+          'supervisorSignOff', 'status', 'sourceDocTitle', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.recordType in ['trainer_card', 'lecture_prep', 'training_strategies', 'course_syllabus']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && (data.departmentId == 'all' || isValidDepartment(data.departmentId))
+        && data.specialization is string && data.specialization.size() > 0 && data.specialization.size() <= 200
+        && data.courseCode is string && data.courseCode.size() > 0 && data.courseCode.size() <= 64
+        && data.courseName is string && data.courseName.size() > 0 && data.courseName.size() <= 200
+        && data.trainerName is string && data.trainerName.size() > 0 && data.trainerName.size() <= 200
+        && data.status in ['معتمد', 'قيد المراجعة', 'مسودة']
+        && (!('levelLabel' in data) || (data.levelLabel is string && data.levelLabel.size() <= 128))
+        && (!('term' in data) || (data.term is string && data.term.size() <= 200))
+        && (!('creditHours' in data) || data.creditHours is number)
+        && (!('theoreticalHours' in data) || data.theoreticalHours is number)
+        && (!('practicalHours' in data) || data.practicalHours is number)
+        && (!('totalContactHours' in data) || data.totalContactHours is number)
+        && (!('prerequisite' in data) || (data.prerequisite is string && data.prerequisite.size() <= 200))
+        && (!('courseDescription' in data) || (data.courseDescription is string && data.courseDescription.size() <= 5000))
+        && (!('generalObjective' in data) || (data.generalObjective is string && data.generalObjective.size() <= 3000))
+        && (!('equipmentAndTools' in data) || (data.equipmentAndTools is string && data.equipmentAndTools.size() <= 3000))
+        && (!('safetyInstructions' in data) || (data.safetyInstructions is string && data.safetyInstructions.size() <= 3000))
+        && (!('gradeDistribution' in data) || data.gradeDistribution is map)
+        && (!('unitPlans' in data) || (data.unitPlans is list && data.unitPlans.size() <= 40))
+        && (!('lectureWeekLabel' in data) || (data.lectureWeekLabel is string && data.lectureWeekLabel.size() <= 128))
+        && (!('lectureTopic' in data) || (data.lectureTopic is string && data.lectureTopic.size() <= 300))
+        && (!('detailedObjectivesList' in data) || (data.detailedObjectivesList is list && data.detailedObjectivesList.size() <= 40))
+        && (!('skillsList' in data) || (data.skillsList is list && data.skillsList.size() <= 40))
+        && (!('mainTasksAndTools' in data) || (data.mainTasksAndTools is list && data.mainTasksAndTools.size() <= 40))
+        && (!('attendanceSheet' in data) || (data.attendanceSheet is list && data.attendanceSheet.size() <= 80))
+        && (!('strategyMatrix' in data) || (data.strategyMatrix is list && data.strategyMatrix.size() <= 50))
+        && (!('syllabusDetailedRows' in data) || (data.syllabusDetailedRows is list && data.syllabusDetailedRows.size() <= 60))
+        && (!('supervisorSignOff' in data) || data.supervisorSignOff is map)
+        && (!('sourceDocTitle' in data) || (data.sourceDocTitle is string && data.sourceDocTitle.size() <= 300))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    match /trainer_portfolios/{portfolioId} {
+      allow read: if true;
+      allow create, update: if isValidId(portfolioId)
+        && isValidTrainerPortfolio(incoming())
+        && incoming().id == portfolioId;
+      allow delete: if isValidId(portfolioId);
+    }
+
+    function isValidStakeholderFeedback(data) {
+      return data.keys().hasAll([
+          'id', 'recordType', 'title', 'departmentId', 'specialization',
+          'reportDate', 'preparedBy', 'status'
+        ])
+        && data.keys().hasOnly([
+          'id', 'recordType', 'title', 'departmentId', 'specialization',
+          'levelLabel', 'courseName', 'reportDate', 'term', 'preparedBy',
+          'approvedBy', 'criteriaScores', 'overallAverage', 'urgentNotesCount',
+          'recommendedAction', 'employerEntities', 'emergingMarketFields',
+          'modificationsList', 'status', 'sourceDocTitle', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.recordType in ['trainee_notes_analysis', 'employer_notes_summary', 'modification_decision_log']
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 300
+        && (data.departmentId == 'all' || isValidDepartment(data.departmentId))
+        && data.specialization is string && data.specialization.size() > 0 && data.specialization.size() <= 200
+        && data.reportDate is string && data.reportDate.size() > 0 && data.reportDate.size() <= 64
+        && data.preparedBy is string && data.preparedBy.size() > 0 && data.preparedBy.size() <= 200
+        && data.status in ['معتمد', 'قيد المراجعة', 'قيد التنفيذ']
+        && (!('levelLabel' in data) || (data.levelLabel is string && data.levelLabel.size() <= 128))
+        && (!('courseName' in data) || (data.courseName is string && data.courseName.size() <= 200))
+        && (!('term' in data) || (data.term is string && data.term.size() <= 200))
+        && (!('approvedBy' in data) || (data.approvedBy is string && data.approvedBy.size() <= 200))
+        && (!('criteriaScores' in data) || (data.criteriaScores is list && data.criteriaScores.size() <= 30))
+        && (!('overallAverage' in data) || data.overallAverage is number)
+        && (!('urgentNotesCount' in data) || data.urgentNotesCount is number)
+        && (!('recommendedAction' in data) || (data.recommendedAction is string && data.recommendedAction.size() <= 2000))
+        && (!('employerEntities' in data) || (data.employerEntities is list && data.employerEntities.size() <= 60))
+        && (!('emergingMarketFields' in data) || (data.emergingMarketFields is list && data.emergingMarketFields.size() <= 30))
+        && (!('modificationsList' in data) || (data.modificationsList is list && data.modificationsList.size() <= 60))
+        && (!('sourceDocTitle' in data) || (data.sourceDocTitle is string && data.sourceDocTitle.size() <= 300))
+        && (!('createdAt' in data) || (data.createdAt is string && data.createdAt.size() <= 64))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    match /stakeholder_feedbacks/{feedbackId} {
+      allow read: if true;
+      allow create, update: if isValidId(feedbackId)
+        && isValidStakeholderFeedback(incoming())
+        && incoming().id == feedbackId;
+      allow delete: if isValidId(feedbackId);
+    }
+
+    function isValidGraduateTrack(data) {
+      return data.keys().hasAll([
+          'id', 'graduateName', 'departmentId', 'specialization',
+          'selectedTrack', 'trackCompatible', 'alignmentIndicators'
+        ])
+        && data.keys().hasOnly([
+          'id', 'graduateName', 'departmentId', 'specialization',
+          'enrollmentDate', 'graduationDate', 'gpaOrGrade', 'employmentStatus',
+          'employerOrEntity', 'jobTitle', 'selectedTrack', 'trackCompatible',
+          'incompatibilityReason', 'bachelorRequirementsStatus',
+          'bachelorMissingDetails', 'alignmentIndicators',
+          'missingRequirementsTop3', 'suggestions', 'recordedAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.graduateName is string && data.graduateName.size() > 0 && data.graduateName.size() <= 200
+        && isValidDepartment(data.departmentId)
+        && data.specialization is string && data.specialization.size() > 0 && data.specialization.size() <= 200
+        && data.selectedTrack in ['bachelor_continuation', 'employment_job', 'self_employment', 'career_improvement']
+        && data.trackCompatible is bool
+        && data.alignmentIndicators is list && data.alignmentIndicators.size() <= 30
+        && (!('enrollmentDate' in data) || (data.enrollmentDate is string && data.enrollmentDate.size() <= 64))
+        && (!('graduationDate' in data) || (data.graduationDate is string && data.graduationDate.size() <= 64))
+        && (!('gpaOrGrade' in data) || (data.gpaOrGrade is string && data.gpaOrGrade.size() <= 64))
+        && (!('employmentStatus' in data) || data.employmentStatus in ['موظف', 'غير موظف', 'عمل حر', 'مستمر بالدراسة'])
+        && (!('employerOrEntity' in data) || (data.employerOrEntity is string && data.employerOrEntity.size() <= 200))
+        && (!('jobTitle' in data) || (data.jobTitle is string && data.jobTitle.size() <= 200))
+        && (!('incompatibilityReason' in data) || (data.incompatibilityReason is string && data.incompatibilityReason.size() <= 2000))
+        && (!('bachelorRequirementsStatus' in data) || data.bachelorRequirementsStatus in ['مستوفية للاشتراطات', 'غير مستوفية', 'يوجد بعض النواقص'])
+        && (!('bachelorMissingDetails' in data) || (data.bachelorMissingDetails is string && data.bachelorMissingDetails.size() <= 2000))
+        && (!('missingRequirementsTop3' in data) || (data.missingRequirementsTop3 is list && data.missingRequirementsTop3.size() <= 10))
+        && (!('suggestions' in data) || (data.suggestions is string && data.suggestions.size() <= 3000))
+        && (!('recordedAt' in data) || (data.recordedAt is string && data.recordedAt.size() <= 64))
+        && (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() <= 64));
+    }
+
+    match /graduate_tracks/{trackId} {
+      allow read: if true;
+      allow create, update: if isValidId(trackId)
+        && isValidGraduateTrack(incoming())
+        && incoming().id == trackId;
+      allow delete: if isValidId(trackId);
+    }
+  }
+}

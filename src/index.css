@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    font-family: 'Cairo', 'IBM Plex Sans Arabic', system-ui, -apple-system, sans-serif;
+    background-color: #F6F1EA;
+    color: #2C1D11;
+  }
+}
+
+/* Custom scrollbars matching warm beige / nescafe palette */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: #EFE7DE;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #C4B19F;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #9A7B62;
+}
+
+/* Ensure KaTeX math expressions isolate LTR ordering inside Arabic RTL layouts */
+.math-inline,
+.math-block {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.math-inline .katex {
+  font-size: 1.04em;
+}
+
+.math-block .katex-display {
+  margin: 0.25rem 0;
+}
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body.printing-course-report {
+    background: #ffffff !important;
+  }
+
+  body.printing-course-report * {
+    visibility: hidden !important;
+  }
+
+  body.printing-course-report .no-print {
+    display: none !important;
+  }
+
+  body.printing-course-report .fixed,
+  body.printing-course-report .overflow-hidden,
+  body.printing-course-report .overflow-y-auto {
+    position: static !important;
+    overflow: visible !important;
+    max-height: none !important;
+    height: auto !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  body.printing-course-report #course-printable-report,
+  body.printing-course-report #course-printable-report *,
+  body.printing-course-report .print-course-report-sheet,
+  body.printing-course-report .print-course-report-sheet * {
+    visibility: visible !important;
+  }
+
+  body.printing-course-report #course-printable-report,
+  body.printing-course-report .print-course-report-sheet {
+    position: absolute !important;
+    top: 0 !important;
+    right: 0 !important;
+    left: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+    box-shadow: none !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-course-report .print-course-report-sheet * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.printing-course-report .print-avoid-break {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}

@@ -1,0 +1,448 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profiles including trainees, trainers, and administrators",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique user ID" },
+        "name": { "type": "string", "description": "Full display name" },
+        "email": { "type": "string", "description": "Email address" },
+        "role": { "type": "string", "description": "Role: trainee, trainer, or admin" },
+        "departmentId": { "type": "string", "description": "Department: civil, surveying, software, medical, or bridging" },
+        "levelNumber": { "type": "number", "description": "Trainee level between 1 and 8 plus 9 for المستوى التكميلي (تجسيري)" },
+        "nationalId": { "type": "string", "description": "National ID number" },
+        "phone": { "type": "string", "description": "Phone number" },
+        "traineeNumber": { "type": "number", "description": "Trainee roster serial number" },
+        "extraNumber": { "type": "string", "description": "Additional trainee reference number" },
+        "nationality": { "type": "string", "description": "Nationality" },
+        "term": { "type": "string", "description": "Enrolled academic term" },
+        "specialization": { "type": "string", "description": "Trainer specialization or assigned subject" },
+        "canAccessAllDepartments": { "type": "boolean", "description": "Whether trainer has access across all departments" },
+        "avatar": { "type": "string", "description": "Profile avatar image URL" },
+        "assignedCourseCodes": { "type": "array", "description": "Explicitly assigned course codes unlocked by trainer across levels" },
+        "createdAt": { "type": "string", "description": "Account registration date string" }
+      },
+      "required": ["id", "name", "email", "role"]
+    },
+    "Course": {
+      "title": "Course",
+      "description": "Engineering training curriculum course",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string", "description": "Course code (e.g. CCIV-101)" },
+        "nameAr": { "type": "string", "description": "Course Arabic title" },
+        "nameEn": { "type": "string", "description": "Course English title" },
+        "creditHours": { "type": "number", "description": "Accredited credit hours" },
+        "contactHours": { "type": "number", "description": "Weekly contact hours" },
+        "level": { "type": "number", "description": "Training level 1 to 8 plus 9 for المستوى التكميلي" },
+        "departmentId": { "type": "string", "description": "Department ID" },
+        "term": { "type": "string", "description": "Academic term label" },
+        "description": { "type": "string", "description": "Course overview" },
+        "bannerUrl": { "type": "string", "description": "Auto-generated or custom course banner URL" },
+        "enrolledTraineeIds": { "type": "array", "description": "Enrolled trainee user IDs" }
+      },
+      "required": ["code", "nameAr", "level", "departmentId"]
+    },
+    "Exam": {
+      "title": "Exam",
+      "description": "Digital exam prepared by department trainers",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique exam ID" },
+        "title": { "type": "string", "description": "Exam title" },
+        "departmentId": { "type": "string", "description": "Department ID" },
+        "courseCode": { "type": "string", "description": "Course code" },
+        "courseName": { "type": "string", "description": "Course title" },
+        "levelNumber": { "type": "number", "description": "Primary training level 1 to 8 plus 9 for المستوى التكميلي" },
+        "targetLevelNumbers": { "type": "array", "description": "Assigned training level numbers (1-9) within the same department for multi-level exam visibility" },
+        "durationMinutes": { "type": "number", "description": "Exam duration in minutes" },
+        "totalScore": { "type": "number", "description": "Total exam score out of 60" },
+        "passingScore": { "type": "number", "description": "Minimum passing threshold" },
+        "instructions": { "type": "string", "description": "Student instructions" },
+        "startDate": { "type": "string", "description": "Schedule start date" },
+        "questions": { "type": "array", "description": "Exam questions (mcq, true_false, essay with essayGradingMode auto/manual) supporting mixed text/LaTeX math equations, question images, and per-option or model answer images" },
+        "isComprehensive": { "type": "boolean", "description": "Whether exam is comprehensive across courses" },
+        "status": { "type": "string", "description": "Status: published, draft, or archived" },
+        "bannerUrl": { "type": "string", "description": "Exam identity banner image URL" },
+        "createdAt": { "type": "string", "description": "Creation timestamp" },
+        "allowMultipleAttempts": { "type": "boolean", "description": "Whether trainees can retake/reuse the exam multiple times" },
+        "maxAttempts": { "type": "number", "description": "Maximum allowed attempts per trainee (0 means unlimited)" },
+        "reuseCount": { "type": "number", "description": "Number of times this exam has been reused/cloned across rounds" },
+        "reusedFromExamId": { "type": "string", "description": "Source exam ID if cloned/reused from an existing exam" },
+        "traineeRoles": { "type": "array", "description": "Trainee-specific role assignments inside this exam" }
+      },
+      "required": ["id", "title", "departmentId", "courseCode", "levelNumber", "status"]
+    },
+    "ExamSubmission": {
+      "title": "ExamSubmission",
+      "description": "Trainee exam submission and graded results",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique submission ID" },
+        "examId": { "type": "string", "description": "Referenced exam ID" },
+        "examTitle": { "type": "string", "description": "Exam title" },
+        "departmentId": { "type": "string", "description": "Department ID" },
+        "courseCode": { "type": "string", "description": "Course code" },
+        "traineeId": { "type": "string", "description": "Trainee user ID" },
+        "traineeName": { "type": "string", "description": "Trainee full name" },
+        "traineeNationalId": { "type": "string", "description": "Trainee national ID" },
+        "score": { "type": "number", "description": "Exam raw score" },
+        "totalScore": { "type": "number", "description": "Total score (typically 60)" },
+        "percentage": { "type": "number", "description": "Calculated percentage" },
+        "isPassed": { "type": "boolean", "description": "Pass status flag" },
+        "submittedAt": { "type": "string", "description": "Submission ISO date" },
+        "answers": { "type": "object", "description": "Trainee answers keyed by question ID (option index or essay text)" },
+        "examScore": { "type": "number", "description": "Final exam score out of 60" },
+        "courseworkScore": { "type": "number", "description": "Coursework activities score out of 40" },
+        "finalTotalScore": { "type": "number", "description": "Final combined score out of 100" },
+        "essayGrades": { "type": "object", "description": "Awarded marks keyed by essay question ID (auto or manual)" },
+        "pendingManualGrading": { "type": "boolean", "description": "Whether submission contains ungraded manual essay questions" },
+        "trainerFeedback": { "type": "string", "description": "Optional trainer evaluation notes" },
+        "attemptNumber": { "type": "number", "description": "Trainee attempt number for this exam" },
+        "traineeExamRole": { "type": "string", "description": "Assigned role label for the trainee on this exam" }
+      },
+      "required": ["id", "examId", "departmentId", "courseCode", "traineeId", "traineeName"]
+    },
+    "SystemMeta": {
+      "title": "SystemMeta",
+      "description": "One-time migration state marker for synchronized curriculum and roster updates",
+      "type": "object",
+      "properties": {
+        "migrationVersion": { "type": "string", "description": "Applied migration identifier" },
+        "executedAt": { "type": "string", "description": "ISO timestamp when migration ran" }
+      },
+      "required": ["migrationVersion", "executedAt"]
+    },
+    "TraineeSurveyResult": {
+      "title": "TraineeSurveyResult",
+      "description": "Mandatory post-exam trainee course evaluation feedback survey saved to نتيجة استطلاع آراء المتدربين",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique survey submission ID" },
+        "examId": { "type": "string", "description": "Exam ID" },
+        "examTitle": { "type": "string", "description": "Exam title" },
+        "submissionId": { "type": "string", "description": "Linked ExamSubmission ID" },
+        "departmentId": { "type": "string", "description": "Department ID" },
+        "courseCode": { "type": "string", "description": "Course code" },
+        "courseName": { "type": "string", "description": "Course name" },
+        "courseSpecialization": { "type": "string", "description": "Specialization name" },
+        "courseLevel": { "type": "string", "description": "Course training level label" },
+        "courseDate": { "type": "string", "description": "Course evaluation Gregorian date" },
+        "courseDateHijri": { "type": "string", "description": "Course evaluation Hijri date" },
+        "courseType": { "type": "string", "description": "Course delivery type: عملي, نظري, or نظري + عملي" },
+        "trainerName": { "type": "string", "description": "Trainer name" },
+        "traineeId": { "type": "string", "description": "Trainee user ID" },
+        "traineeName": { "type": "string", "description": "Trainee name" },
+        "traineeNationalId": { "type": "string", "description": "Trainee national ID" },
+        "ratings": { "type": "object", "description": "10 indicator ratings from 1 to 5 across 5 evaluation domains" },
+        "domainAverages": { "type": "object", "description": "Computed averages for each of the 5 domains" },
+        "averageScore": { "type": "number", "description": "Overall survey rating average out of 5" },
+        "ratingLevel": { "type": "string", "description": "Overall rating classification" },
+        "strengths": { "type": "string", "description": "Course strengths feedback" },
+        "improvements": { "type": "string", "description": "Weaknesses or needed improvements" },
+        "suggestions": { "type": "string", "description": "General course improvement suggestions" },
+        "submittedAt": { "type": "string", "description": "ISO submission timestamp" }
+      },
+      "required": ["id", "examId", "departmentId", "courseCode", "courseName", "traineeId", "traineeName", "ratings", "averageScore", "submittedAt"]
+    },
+    "EvaluationMeeting": {
+      "title": "EvaluationMeeting",
+      "description": "Periodic and ad-hoc assessment committee meetings with minutes, team roster, goals, conditions, decisions, mechanisms, and signatures",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique meeting ID" },
+        "title": { "type": "string", "description": "Meeting title" },
+        "meetingType": { "type": "string", "description": "Meeting type: دوري, تحكيم ومراجعة, or طارئ" },
+        "committeeName": { "type": "string", "description": "Evaluation team or committee name" },
+        "departmentId": { "type": "string", "description": "Related department ID or all" },
+        "term": { "type": "string", "description": "Academic term" },
+        "date": { "type": "string", "description": "Meeting date (YYYY-MM-DD)" },
+        "hijriDate": { "type": "string", "description": "Optional Hijri date" },
+        "time": { "type": "string", "description": "Meeting time" },
+        "location": { "type": "string", "description": "Meeting venue" },
+        "status": { "type": "string", "description": "Status: مجدول, منعقد, or معتمد" },
+        "referenceCode": { "type": "string", "description": "Indicator reference code (e.g. 5.3.1 / 5.3.2)" },
+        "teamMembers": { "type": "array", "description": "Participating evaluation team members" },
+        "objectives": { "type": "array", "description": "Meeting objectives" },
+        "conditions": { "type": "array", "description": "Meeting conditions and governance rules" },
+        "minutesSummary": { "type": "string", "description": "Detailed meeting minutes narrative" },
+        "decisions": { "type": "array", "description": "Approved decisions and recommendations" },
+        "mechanisms": { "type": "array", "description": "Implementation and follow-up mechanisms" },
+        "signatures": { "type": "array", "description": "Electronic signature (E-Signature) sign-off records including drawn/typed signatures, timestamps, verification codes, and acknowledged decision counts" },
+        "decisionComplianceEval": { "type": "object", "description": "Evaluation team chair assessment of compliance with decisions taken in the meeting" },
+        "skipAutoArchive": { "type": "boolean", "description": "Opt-out flag when restored manually from archive" },
+        "createdBy": { "type": "string", "description": "Creator display name" },
+        "createdAt": { "type": "string", "description": "Creation date" }
+      },
+      "required": ["id", "title", "meetingType", "committeeName", "date", "status", "minutesSummary"]
+    },
+    "ArchivedMeetingRecord": {
+      "title": "ArchivedMeetingRecord",
+      "description": "Archived completed evaluation meetings and their approved decisions moved out of active schedule",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique archived meeting ID" },
+        "title": { "type": "string", "description": "Meeting title" },
+        "meetingType": { "type": "string", "description": "Meeting type: دوري, تحكيم ومراجعة, or طارئ" },
+        "committeeName": { "type": "string", "description": "Evaluation team or committee name" },
+        "departmentId": { "type": "string", "description": "Related department ID or all" },
+        "term": { "type": "string", "description": "Academic term" },
+        "date": { "type": "string", "description": "Meeting date (YYYY-MM-DD)" },
+        "hijriDate": { "type": "string", "description": "Optional Hijri date" },
+        "time": { "type": "string", "description": "Meeting time" },
+        "location": { "type": "string", "description": "Meeting venue" },
+        "status": { "type": "string", "description": "Status at archive time: مجدول, منعقد, or معتمد" },
+        "referenceCode": { "type": "string", "description": "Indicator reference code" },
+        "teamMembers": { "type": "array", "description": "Participating evaluation team members" },
+        "objectives": { "type": "array", "description": "Meeting objectives" },
+        "conditions": { "type": "array", "description": "Meeting conditions" },
+        "minutesSummary": { "type": "string", "description": "Meeting minutes narrative" },
+        "decisions": { "type": "array", "description": "Archived meeting decisions and recommendations" },
+        "mechanisms": { "type": "array", "description": "Implementation mechanisms" },
+        "signatures": { "type": "array", "description": "Electronic signature (E-Signature) sign-off records including drawn/typed signatures, timestamps, verification codes, and acknowledged decision counts" },
+        "decisionComplianceEval": { "type": "object", "description": "Evaluation team chair assessment of compliance with decisions taken in the meeting" },
+        "createdBy": { "type": "string", "description": "Original creator name" },
+        "createdAt": { "type": "string", "description": "Original creation date" },
+        "originalCreatedAt": { "type": "string", "description": "Preserved original creation date" },
+        "archivedAt": { "type": "string", "description": "ISO date when moved to archive" },
+        "archiveMode": { "type": "string", "description": "auto or manual" },
+        "archiveReason": { "type": "string", "description": "Arabic reason for archiving" },
+        "archivedBy": { "type": "string", "description": "System or user name who archived" }
+      },
+      "required": ["id", "title", "meetingType", "committeeName", "date", "status", "minutesSummary", "archivedAt", "archiveMode", "archiveReason", "originalCreatedAt"]
+    },
+    "EvaluationCriteriaReview": {
+      "title": "EvaluationCriteriaReview",
+      "description": "Acceptance criteria, effectiveness, and readiness audits for evaluation tools",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique review ID" },
+        "toolName": { "type": "string", "description": "Evaluated assessment tool title" },
+        "toolCategory": { "type": "string", "description": "Tool type" },
+        "departmentId": { "type": "string", "description": "Department ID or all" },
+        "courseCode": { "type": "string", "description": "Optional linked course code" },
+        "examId": { "type": "string", "description": "Optional linked exam ID" },
+        "reviewerName": { "type": "string", "description": "Reviewer or committee name" },
+        "reviewDate": { "type": "string", "description": "Audit date" },
+        "indicatorCode": { "type": "string", "description": "Quality indicator code (5.3.1 / 5.3.2)" },
+        "checklist": { "type": "array", "description": "Scored acceptance criteria checklist items" },
+        "effectivenessScore": { "type": "number", "description": "Calculated tool effectiveness percentage 0-100" },
+        "readinessStatus": { "type": "string", "description": "Readiness verdict" },
+        "strengths": { "type": "string", "description": "Observed strengths" },
+        "requiredAdjustments": { "type": "string", "description": "Required modifications" },
+        "decisionNotes": { "type": "string", "description": "Final review notes" },
+        "createdAt": { "type": "string", "description": "Creation date" }
+      },
+      "required": ["id", "toolName", "toolCategory", "departmentId", "reviewerName", "reviewDate", "checklist", "effectivenessScore", "readinessStatus"]
+    },
+    "EvaluationWorkflowRecord": {
+      "title": "EvaluationWorkflowRecord",
+      "description": "Sequential assessment workflow, question-by-question review, and publish/revision decision state for an exam",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Workflow ID matching examId" },
+        "examId": { "type": "string", "description": "Referenced exam ID" },
+        "examTitle": { "type": "string", "description": "Exam title" },
+        "departmentId": { "type": "string", "description": "Department ID" },
+        "courseCode": { "type": "string", "description": "Course code" },
+        "currentStep": { "type": "number", "description": "Active executive workflow step 1..5" },
+        "steps": { "type": "array", "description": "5 sequential execution steps and completion metadata" },
+        "questionReviews": { "type": "object", "description": "Per-question review status and comments keyed by questionId" },
+        "finalDecision": { "type": "string", "description": "pending_review, approved_published, or returned_for_revision" },
+        "decisionBy": { "type": "string", "description": "Approver or reviewer name" },
+        "decisionAt": { "type": "string", "description": "Decision date" },
+        "revisionComments": { "type": "string", "description": "Revision instructions if returned" },
+        "updatedAt": { "type": "string", "description": "Last update timestamp" }
+      },
+      "required": ["id", "examId", "examTitle", "departmentId", "courseCode", "currentStep", "steps", "finalDecision"]
+    },
+    "EvaluationFormRecord": {
+      "title": "EvaluationFormRecord",
+      "description": "Filled and approved official evaluation forms and quality reports imported from the Drive 531 and 532 packs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique form record ID" },
+        "templateId": { "type": "string", "description": "Official form template identifier" },
+        "formTitle": { "type": "string", "description": "Official Arabic form title" },
+        "indicatorCode": { "type": "string", "description": "Quality indicator code (5.3.1 / 5.3.2)" },
+        "sourceDocTitle": { "type": "string", "description": "Source Google Drive docx filename" },
+        "departmentId": { "type": "string", "description": "Department ID or all" },
+        "term": { "type": "string", "description": "Academic term label" },
+        "recordDate": { "type": "string", "description": "Form date YYYY-MM-DD" },
+        "preparedBy": { "type": "string", "description": "Preparer name" },
+        "reviewedBy": { "type": "string", "description": "Reviewer or department head name" },
+        "status": { "type": "string", "description": "Status: مسودة, قيد المراجعة, or معتمد" },
+        "totalScore": { "type": "number", "description": "Computed total score when applicable" },
+        "maxScore": { "type": "number", "description": "Maximum possible score when applicable" },
+        "achievementRate": { "type": "number", "description": "Achievement percentage 0-100" },
+        "metadata": { "type": "object", "description": "Key-value form header metadata fields" },
+        "rows": { "type": "array", "description": "Primary structured form table rows" },
+        "extraRows": { "type": "array", "description": "Secondary structured form table rows" },
+        "notes": { "type": "string", "description": "General notes or committee recommendations" },
+        "strengths": { "type": "string", "description": "Strengths points" },
+        "improvements": { "type": "string", "description": "Development or improvement points" },
+        "signOffNote": { "type": "string", "description": "Trainer or reviewer reply and signature note" },
+        "updatedAt": { "type": "string", "description": "Last update timestamp" },
+        "createdAt": { "type": "string", "description": "Creation date" }
+      },
+      "required": ["id", "templateId", "formTitle", "indicatorCode", "departmentId", "recordDate", "preparedBy", "status", "metadata", "rows"]
+    },
+    "MeetingNotification": {
+      "title": "MeetingNotification",
+      "description": "Instant in-app and email alert records dispatched to evaluation team members when meetings are created or rescheduled",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique notification ID" },
+        "meetingId": { "type": "string", "description": "Referenced EvaluationMeeting ID" },
+        "meetingTitle": { "type": "string", "description": "Meeting title" },
+        "committeeName": { "type": "string", "description": "Evaluation committee name" },
+        "eventType": { "type": "string", "description": "Event type: created, rescheduled, updated, or reminder" },
+        "summary": { "type": "string", "description": "Arabic notification summary text" },
+        "changeDetails": { "type": "string", "description": "Schedule diff details when meeting date/time/location changed" },
+        "meetingDate": { "type": "string", "description": "Meeting Gregorian date" },
+        "meetingHijriDate": { "type": "string", "description": "Optional Hijri date" },
+        "meetingTime": { "type": "string", "description": "Meeting time" },
+        "meetingLocation": { "type": "string", "description": "Meeting location" },
+        "recipientUserIds": { "type": "array", "description": "Target team member user IDs" },
+        "recipientNames": { "type": "array", "description": "Target team member display names" },
+        "recipientEmails": { "type": "array", "description": "Target team member email addresses" },
+        "readByUserIds": { "type": "array", "description": "User IDs that acknowledged/read the notification" },
+        "channels": { "type": "object", "description": "Channels flags (inApp, emailPrepared)" },
+        "emailSubject": { "type": "string", "description": "Formatted Arabic email subject" },
+        "emailBody": { "type": "string", "description": "Formatted Arabic email body" },
+        "createdBy": { "type": "string", "description": "Dispatcher display name" },
+        "createdAt": { "type": "string", "description": "ISO creation timestamp" }
+      },
+      "required": ["id", "meetingId", "meetingTitle", "committeeName", "eventType", "summary", "meetingDate", "meetingTime", "meetingLocation", "recipientUserIds", "recipientNames", "recipientEmails", "readByUserIds", "channels", "emailSubject", "emailBody", "createdBy", "createdAt"]
+    },
+    "TrainerPortfolioRecord": {
+      "title": "TrainerPortfolioRecord",
+      "description": "Complete trainer portfolio records including trainer course card, lecture preparation & 8-week attendance, training strategies matrix, and detailed course syllabus from Drive folder",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique portfolio record ID" },
+        "recordType": { "type": "string", "description": "Record type: trainer_card, lecture_prep, training_strategies, or course_syllabus" },
+        "title": { "type": "string", "description": "Arabic document title" },
+        "departmentId": { "type": "string", "description": "Department ID or all" },
+        "specialization": { "type": "string", "description": "Specialization name" },
+        "courseCode": { "type": "string", "description": "Course code" },
+        "courseName": { "type": "string", "description": "Course name" },
+        "levelLabel": { "type": "string", "description": "Training level label" },
+        "term": { "type": "string", "description": "Academic term" },
+        "trainerName": { "type": "string", "description": "Trainer full name" },
+        "creditHours": { "type": "number", "description": "Credit hours" },
+        "theoreticalHours": { "type": "number", "description": "Weekly theoretical hours" },
+        "practicalHours": { "type": "number", "description": "Weekly practical hours" },
+        "totalContactHours": { "type": "number", "description": "Total contact hours" },
+        "status": { "type": "string", "description": "Status: معتمد, قيد المراجعة, or مسودة" },
+        "createdAt": { "type": "string", "description": "Creation date" },
+        "updatedAt": { "type": "string", "description": "Last update date" }
+      },
+      "required": ["id", "recordType", "title", "departmentId", "specialization", "courseCode", "courseName", "trainerName", "status"]
+    },
+    "StakeholderFeedbackRecord": {
+      "title": "StakeholderFeedbackRecord",
+      "description": "Trainee notes analysis, employer observations summary, and curriculum modification decision logs",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique feedback record ID" },
+        "recordType": { "type": "string", "description": "Type: trainee_notes_analysis, employer_notes_summary, or modification_decision_log" },
+        "title": { "type": "string", "description": "Record title" },
+        "departmentId": { "type": "string", "description": "Department ID or all" },
+        "specialization": { "type": "string", "description": "Target specialization" },
+        "reportDate": { "type": "string", "description": "Report date YYYY-MM-DD" },
+        "term": { "type": "string", "description": "Academic term" },
+        "preparedBy": { "type": "string", "description": "Preparer name" },
+        "status": { "type": "string", "description": "Status: معتمد, قيد المراجعة, or قيد التنفيذ" },
+        "createdAt": { "type": "string", "description": "Creation date" },
+        "updatedAt": { "type": "string", "description": "Update date" }
+      },
+      "required": ["id", "recordType", "title", "departmentId", "specialization", "reportDate", "preparedBy", "status"]
+    },
+    "GraduateTrackRecord": {
+      "title": "GraduateTrackRecord",
+      "description": "Graduate career & education path selections and job/market alignment evaluations across the 4 official tracks",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "description": "Unique graduate track record ID" },
+        "graduateName": { "type": "string", "description": "Trainee or graduate full name" },
+        "departmentId": { "type": "string", "description": "Department ID" },
+        "specialization": { "type": "string", "description": "Specialization title" },
+        "enrollmentDate": { "type": "string", "description": "Enrollment date" },
+        "graduationDate": { "type": "string", "description": "Graduation date" },
+        "gpaOrGrade": { "type": "string", "description": "GPA or final grade" },
+        "employmentStatus": { "type": "string", "description": "Employment status" },
+        "selectedTrack": { "type": "string", "description": "Track key: bachelor_continuation, employment_job, self_employment, or career_improvement" },
+        "trackCompatible": { "type": "boolean", "description": "Whether the diploma aligns with selected track" },
+        "alignmentIndicators": { "type": "array", "description": "List of alignment checklist indicators" },
+        "recordedAt": { "type": "string", "description": "Recorded date" },
+        "updatedAt": { "type": "string", "description": "Updated date" }
+      },
+      "required": ["id", "graduateName", "departmentId", "specialization", "selectedTrack", "trackCompatible", "alignmentIndicators"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Registered institute users including trainees, trainers, and administrators"
+    },
+    "/courses/{courseCode}": {
+      "schema": "Course",
+      "description": "Institute engineering courses categorized by levels 1 to 8 and complementary bridging level 9"
+    },
+    "/exams/{examId}": {
+      "schema": "Exam",
+      "description": "Scheduled and published digital examinations"
+    },
+    "/submissions/{submissionId}": {
+      "schema": "ExamSubmission",
+      "description": "Recorded trainee examination submissions and final grades"
+    },
+    "/نتيجة استطلاع آراء المتدربين/{surveyId}": {
+      "schema": "TraineeSurveyResult",
+      "description": "Post-exam trainee feedback survey responses"
+    },
+    "/evaluation_meetings/{meetingId}": {
+      "schema": "EvaluationMeeting",
+      "description": "Active evaluation committee periodic and review meeting records"
+    },
+    "/evaluation_meetings_archive/{archiveId}": {
+      "schema": "ArchivedMeetingRecord",
+      "description": "Separate searchable archive registry of completed evaluation meetings and approved decisions"
+    },
+    "/meeting_notifications/{notificationId}": {
+      "schema": "MeetingNotification",
+      "description": "Instant in-app and email notifications for evaluation committee meetings"
+    },
+    "/evaluation_criteria_reviews/{reviewId}": {
+      "schema": "EvaluationCriteriaReview",
+      "description": "Acceptance criteria and assessment tool effectiveness/readiness reviews"
+    },
+    "/evaluation_workflows/{workflowId}": {
+      "schema": "EvaluationWorkflowRecord",
+      "description": "Executive assessment workflow tracking and publish/revision decisions per exam"
+    },
+    "/evaluation_form_records/{recordId}": {
+      "schema": "EvaluationFormRecord",
+      "description": "Official evaluation, audit, observation, results analysis, and follow-up forms imported from 531 and 532"
+    },
+    "/trainer_portfolios/{portfolioId}": {
+      "schema": "TrainerPortfolioRecord",
+      "description": "Complete trainer portfolio items (cards, lecture preps, strategy matrices, detailed course syllabi)"
+    },
+    "/stakeholder_feedbacks/{feedbackId}": {
+      "schema": "StakeholderFeedbackRecord",
+      "description": "Trainee notes summaries, employer observations, and curriculum modification logs"
+    },
+    "/graduate_tracks/{trackId}": {
+      "schema": "GraduateTrackRecord",
+      "description": "Graduate track registrations and post-graduation alignment assessments"
+    },
+    "/system_meta/{metaId}": {
+      "schema": "SystemMeta",
+      "description": "System migration marker documents"
+    }
+  }
+}
+
